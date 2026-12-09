@@ -1,0 +1,73 @@
+const STORAGE_KEY = "orbe-workspace-layout";
+const MIN_PANEL = 180;
+const MIN_CANVAS = 260;
+
+export function initWorkspace({ explorer, inspector, handles, onChange }) {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    let widths = {
+        explorer: clamp(saved.explorer ?? 245, 180, 420),
+        inspector: clamp(saved.inspector ?? 275, 180, 420)
+    };
+    let visibility = { explorer: saved.explorerVisible !== false, inspector: saved.inspectorVisible !== false };
+
+    function apply() {
+        if (explorer) explorer.style.width = `${widths.explorer}px`;
+        if (inspector) inspector.style.width = `${widths.inspector}px`;
+        explorer?.classList.toggle("hidden", !visibility.explorer);
+        inspector?.classList.toggle("hidden", !visibility.inspector);
+        handles?.[0]?.classList.toggle("hidden", !visibility.explorer);
+        handles?.[1]?.classList.toggle("hidden", !visibility.inspector);
+        onChange?.(widths, visibility);
+        persist();
+    }
+    function persist() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            ...widths, explorerVisible: visibility.explorer, inspectorVisible: visibility.inspector
+        }));
+    }
+    function startResize(event, side, handle) {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        handle.classList.add("dragging");
+        const startX = event.clientX;
+        const initial = widths[side];
+        const direction = side === "explorer" ? 1 : -1;
+        function move(moveEvent) {
+            const available = document.querySelector(".workspace").clientWidth;
+            const max = Math.min(480, available - MIN_CANVAS - (visibility[side === "explorer" ? "inspector" : "explorer"] ? widths[side === "explorer" ? "inspector" : "explorer"] : 0));
+            widths[side] = clamp(initial + (moveEvent.clientX - startX) * direction, MIN_PANEL, Math.max(MIN_PANEL, max));
+            apply();
+        }
+        function stop() {
+            handle.classList.remove("dragging");
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", stop);
+        }
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", stop, { once: true });
+    }
+    handles.forEach(handle => handle.addEventListener("pointerdown", event => startResize(event, handle.dataset.resize, handle)));
+    handles.forEach(handle => handle.addEventListener("keydown", event => {
+        if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        event.preventDefault();
+        const side = handle.dataset.resize;
+        const delta = (event.key === "ArrowRight" ? 10 : -10) * (side === "explorer" ? 1 : -1);
+        widths[side] = clamp(widths[side] + delta, MIN_PANEL, 480);
+        apply();
+    }));
+
+    return {
+        apply,
+        toggle(id) {
+            const side = id === "explorerPanel" ? "explorer" : "inspector";
+            visibility[side] = !visibility[side]; apply();
+        },
+        show(id, value) {
+            const side = id === "explorerPanel" ? "explorer" : "inspector";
+            visibility[side] = value; apply();
+        },
+        reset() { widths = { explorer: 245, inspector: 275 }; visibility = { explorer: true, inspector: true }; apply(); },
+        getLayout() { return { ...widths, ...{ explorerVisible: visibility.explorer, inspectorVisible: visibility.inspector } }; }
+    };
+}
+function clamp(value, min, max) { return Math.max(min, Math.min(max, Number(value) || min)); }

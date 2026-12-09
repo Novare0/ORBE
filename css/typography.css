@@ -1,0 +1,9 @@
+* { font-family: inherit; }
+body { font-family: var(--font-interface); font-size: 13px; color: var(--color-text); }
+.brand { font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: -1px; }
+.project-info, .panel-heading, .section-heading, .panel-footer, .canvas-breadcrumb,
+.canvas-controls, .metadata-label, .metadata-value, .canvas-coordinates,
+.context-tab, .system-status, .eyebrow, .chart-heading, .visual-controls label {
+    font-family: var(--font-mono);
+}
+.welcome-content h1 { font-family: var(--font-display); font-weight: 600; letter-spacing: -3px; }

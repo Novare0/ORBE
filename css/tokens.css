@@ -1,0 +1,26 @@
+:root {
+    --color-void: #121116;
+    --color-surface: #1B1921;
+    --color-elevated: #282530;
+    --color-border: #393541;
+    --color-border-active: #51495D;
+    --color-violet: #BD93F9;
+    --color-violet-hover: #CBAAFF;
+    --color-violet-muted: #74618B;
+    --color-pink: #FF79C6;
+    --color-cyan: #8BE9FD;
+    --color-green: #50FA7B;
+    --color-yellow: #F1FA8C;
+    --color-text: #F3F0F7;
+    --color-text-secondary: #A9A5B2;
+    --color-text-muted: #716D79;
+    --font-display: "Space Grotesk", sans-serif;
+    --font-interface: "Inter", sans-serif;
+    --font-mono: "IBM Plex Mono", monospace;
+    --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+    --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+    --topbar-height: 58px; --contextbar-height: 38px;
+    --explorer-width: 245px; --inspector-width: 275px; --panel-min-width: 180px;
+    --border-width: 1px; --radius-sharp: 2px;
+    --transition-fast: 120ms ease; --transition-normal: 180ms ease;
+}

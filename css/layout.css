@@ -1,0 +1,37 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--color-void); overflow: hidden; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--color-violet); outline-offset: 3px; }
+button:disabled { opacity: .35; cursor: not-allowed; }
+.application { height: 100vh; min-width: 0; display: flex; flex-direction: column; }
+.topbar { height: var(--topbar-height); flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 0 20px; background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
+.brand, .topbar-actions, .project-info { display: flex; align-items: center; }
+.brand { gap: 9px; }
+.brand-symbol { width: 27px; height: 27px; display: grid; place-items: center; border: 1px solid var(--color-violet); color: var(--color-violet); }
+.brand-dot { color: var(--color-violet); }
+.project-info { gap: 12px; font-size: 10px; }
+.project-label, .canvas-breadcrumb, .chart-hint { color: var(--color-text-muted); }
+.project-status { padding: 4px 7px; border: 1px solid var(--color-border); color: var(--color-green); font-size: 9px; }
+.topbar-actions { gap: 10px; }
+.workspace { flex: 1; min-height: 0; min-width: 0; display: flex; overflow: hidden; }
+.panel { flex: 0 0 auto; width: var(--panel-width); min-width: 0; background: var(--color-surface); display: flex; flex-direction: column; overflow: auto; }
+.explorer { --panel-width: var(--explorer-width); border-right: 1px solid var(--color-border); }
+.inspector { --panel-width: var(--inspector-width); border-left: 1px solid var(--color-border); }
+.panel.hidden { display: none; }
+.resize-handle { flex: 0 0 5px; cursor: col-resize; position: relative; z-index: 3; background: transparent; touch-action: none; }
+.resize-handle::after { content: ""; position: absolute; inset: 0 2px; background: transparent; }
+.resize-handle:hover::after, .resize-handle.dragging::after { background: var(--color-violet); }
+.canvas-area { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; background: var(--color-void); }
+.canvas-content { flex: 1; min-height: 0; position: relative; overflow: auto; padding: 30px; background-image: radial-gradient(var(--color-border) .7px, transparent .7px); background-size: 24px 24px; }
+.contextbar { height: var(--contextbar-height); flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; background: var(--color-surface); border-top: 1px solid var(--color-border); }
+.context-tabs { height: 100%; display: flex; align-items: center; gap: 18px; }
+@media (max-width: 850px) { .project-info { display: none; } }
+@media (max-width: 600px) {
+    .topbar { padding: 0 10px; }
+    .top-button { display: none; }
+    .canvas-content { padding: 12px; }
+    .contextbar { padding: 0 9px; }
+    .context-tabs { gap: 10px; }
+    .status-version { display: none; }
+}

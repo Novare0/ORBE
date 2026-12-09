@@ -1,0 +1,517 @@
+import { parseCSV, analyzeDataset, previewRows } from "./modules/csv.js";
+import { createSourceFromFile } from "./modules/source-engine.js";
+import { initWorkspace } from "./modules/workspace.js";
+import { renderVisualization } from "./modules/visualization.js";
+import { persistProject, restoreLatest } from "./modules/projects.js";
+import { renderColumnAnalysis } from "./modules/analysis-view.js";
+
+const ORBE_VERSION = "0.3.1";
+
+function bootORBE() {
+
+    const $ = selector => document.querySelector(selector);
+    const state = {
+        projectId: crypto.randomUUID(),
+        projectName: "UNTITLED_001",
+        activeMode: "discovery",
+        zoom: 100,
+        sources: [],
+        activeSourceId: null
+    };
+
+    const explorer = $("#explorerPanel");
+    const inspector = $("#inspectorPanel");
+    const handles = [...document.querySelectorAll(".resize-handle")];
+    const workspace = initWorkspace({
+        explorer, inspector, handles,
+        onChange: (widths, visibility) => {
+            $("#explorerWidthValue").textContent = `${Math.round(widths.explorer)} px`;
+            $("#inspectorWidthValue").textContent = `${Math.round(widths.inspector)} px`;
+        }
+    });
+
+    function setStatus(message) { const el = $("#systemStatus"); if (el) el.textContent = message; }
+
+    let lastErrorReport = "";
+    function reportError(context, error) {
+        const errObj = error instanceof Error ? error : new Error(String(error));
+        const timestamp = new Date().toISOString();
+        const details = [
+            `[ORBE ${ORBE_VERSION} DIAGNOSTIC] ${timestamp}`,
+            `CONTEXT: ${context}`,
+            `ERROR: ${errObj.name}: ${errObj.message}`,
+            errObj.stack ? `STACK:\n${errObj.stack}` : ""
+        ].filter(Boolean).join("\n");
+
+        lastErrorReport = details;
+        console.error(details);
+
+        const statusBar = document.querySelector(".system-status");
+        const statusText = $("#systemStatus");
+        if (statusText) statusText.textContent = `ERROR · ${errObj.message} (CLICK TO VIEW)`;
+        statusBar?.classList?.add("has-error");
+
+        const drawer = $("#errorDrawer");
+        const output = $("#errorOutput");
+        if (output) output.value = details;
+        drawer?.classList?.remove("hidden");
+    }
+
+    function clearErrorBanner() {
+        const statusBar = document.querySelector(".system-status");
+        statusBar?.classList?.remove("has-error");
+        $("#errorDrawer")?.classList?.add("hidden");
+    }
+
+    window.addEventListener("error", event => {
+        reportError("UNCAUGHT RUNTIME ERROR", event.error || event.message);
+    });
+    window.addEventListener("unhandledrejection", event => {
+        reportError("UNHANDLED PROMISE REJECTION", event.reason);
+    });
+
+    function setProjectName(name) {
+        state.projectName = name;
+        $("#projectName").textContent = name;
+        $("#explorerProjectName").textContent = name;
+    }
+    const initialWelcomeHTML = $("#welcomeContent")?.innerHTML ?? "";
+    function showWelcome() {
+        const welcome = $("#welcomeContent");
+        if (welcome && initialWelcomeHTML && !welcome.querySelector("#importButton")) {
+            welcome.innerHTML = initialWelcomeHTML;
+            welcome.querySelector("#importButton")?.addEventListener("click", openFileDialog);
+            welcome.querySelector("#newProjectButton")?.addEventListener("click", createNewProject);
+        }
+        welcome.classList?.remove("hidden");
+        $("#dataView")?.classList?.add("hidden");
+        $("#canvasBreadcrumb").textContent = "MAIN CANVAS";
+        const activeSource = state.sources.find(source => source.id === state.activeSourceId);
+        const workspaceState = $("#workspaceState");
+        if (workspaceState) workspaceState.textContent = activeSource ? (activeSource.type === "image" ? "IMAGE LOADED" : "DATASET LOADED") : "EMPTY WORKSPACE";
+    }
+    function updateZoom() {
+        $("#zoomValue").textContent = `${state.zoom}%`;
+        $("#inspectorZoom").textContent = `${state.zoom}%`;
+        $("#welcomeContent").style.transform = `scale(${state.zoom / 100})`;
+    }
+    function closePanel(id) { workspace.show(id, false); }
+    document.querySelectorAll(".panel-close").forEach(button => button.addEventListener("click", () => closePanel(button.dataset.panel)));
+
+
+    $("#copyErrorButton")?.addEventListener("click", async () => {
+        const output = $("#errorOutput");
+        const textToCopy = output?.value || lastErrorReport;
+        if (!textToCopy) return;
+        try {
+            await navigator.clipboard.writeText(textToCopy);
+            const btn = $("#copyErrorButton");
+            if (btn) {
+                btn.textContent = "COPIED ✓";
+                setTimeout(() => { btn.textContent = "COPY ERROR"; }, 1800);
+            }
+        } catch {
+            output?.focus();
+            output?.select();
+            document.execCommand("copy");
+        }
+    });
+    $("#closeErrorButton")?.addEventListener("click", clearErrorBanner);
+    document.querySelector(".system-status")?.addEventListener("click", () => {
+        if (lastErrorReport) $("#errorDrawer")?.classList?.remove("hidden");
+    });
+
+    $("#panelMenuToggle")?.addEventListener("click", () => $("#panelMenu")?.classList?.toggle("open"));
+    document.querySelectorAll("[data-toggle]").forEach(button => button.addEventListener("click", () => {
+        workspace.toggle(button.dataset.toggle);
+        $("#panelMenu")?.classList?.remove("open");
+    }));
+    document.addEventListener("click", event => {
+        if (!event.target.closest("#panelMenu") && !event.target.closest("#panelMenuToggle")) $("#panelMenu")?.classList?.remove("open");
+    });
+    $("#resetWorkspace").addEventListener("click", () => {
+        workspace.reset(); state.zoom = 100; updateZoom(); setStatus("WORKSPACE RESET");
+    });
+
+    $("#zoomIn").addEventListener("click", () => { state.zoom = Math.min(150, state.zoom + 10); updateZoom(); });
+    $("#zoomOut").addEventListener("click", () => { state.zoom = Math.max(50, state.zoom - 10); updateZoom(); });
+    $("#centerCanvas").addEventListener("click", () => { state.zoom = 100; updateZoom(); });
+
+    document.querySelectorAll(".context-tab").forEach(button => button.addEventListener("click", () => {
+        document.querySelectorAll(".context-tab").forEach(tab => tab?.classList?.remove("active"));
+        button?.classList?.add("active");
+        state.activeMode = button.dataset.mode;
+        setStatus(`${state.activeMode.toUpperCase()} MODE`);
+    }));
+
+    function openFileDialog(event) {
+        if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        const input = $("#fileInput");
+        if (!input) {
+            setStatus("ERROR · FILE INPUT NOT FOUND");
+            return;
+        }
+        input.value = "";
+        input.click();
+    }
+
+    $("#importButton")?.addEventListener("click", openFileDialog);
+    $("#addSource")?.addEventListener("click", openFileDialog);
+    $("#sourceList")?.addEventListener("click", event => {
+        if (event.target.closest(".file-item")) return;
+        openFileDialog(event);
+    });
+    async function processImportedFiles(fileList) {
+        const files = [...(fileList || [])];
+        if (!files.length) return;
+
+        for (const file of files) {
+            try {
+                setStatus(`READING · ${file.name.toUpperCase()}...`);
+                const source = await createSourceFromFile(file);
+                if (!source) {
+                    setStatus(`UNSUPPORTED FILE · ${file.name}`);
+                    $("#inspectorNote").textContent = `Format not supported: ${file.name}`;
+                    continue;
+                }
+
+                state.sources.push(source);
+                addSource(source);
+                if (source.type === "image") {
+                    openImage(source);
+                    setStatus(`IMAGE IMPORTED · ${file.name.toUpperCase()}`);
+                } else {
+                    openDataset(source);
+                    clearErrorBanner();
+                    setStatus(`${source.format.toUpperCase()} ANALYZED · ${source.analysis.rowCount} ROWS`);
+                }
+            } catch (error) {
+                reportError(`IMPORTING FILE: ${file.name}`, error);
+                const note = $("#inspectorNote");
+                if (note) note.textContent = `Error: ${error.message}`;
+            }
+        }
+        scheduleAutosave();
+    }
+
+    $("#fileInput")?.addEventListener("change", async event => {
+        await processImportedFiles(event.target.files);
+        event.target.value = "";
+    });
+
+    // Global & Workspace Drag and Drop
+    const canvasContent = $("#canvasContent");
+    const explorerPanel = $("#explorerPanel");
+    let dragCounter = 0;
+
+    function setDragVisual(active) {
+        canvasContent.classList?.toggle("drag-active", active);
+        explorerPanel.classList?.toggle("drag-active", active);
+    }
+
+    window.addEventListener("dragenter", event => {
+        if (!event.dataTransfer?.types?.includes("Files")) return;
+        event.preventDefault();
+        dragCounter++;
+        setDragVisual(true);
+    });
+
+    window.addEventListener("dragover", event => {
+        if (!event.dataTransfer?.types?.includes("Files")) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+    });
+
+    window.addEventListener("dragleave", event => {
+        if (!event.dataTransfer?.types?.includes("Files")) return;
+        event.preventDefault();
+        dragCounter = Math.max(0, dragCounter - 1);
+        if (dragCounter === 0) setDragVisual(false);
+    });
+
+    window.addEventListener("drop", async event => {
+        event.preventDefault();
+        dragCounter = 0;
+        setDragVisual(false);
+        if (event.dataTransfer?.files?.length) {
+            await processImportedFiles(event.dataTransfer.files);
+        }
+    });
+    function addSource(source) {
+        const list = $("#sourceList");
+        if (!list) return;
+        if (!list.classList.contains("source-list")) {
+            list.classList.remove("empty-sources");
+            list.classList.add("source-list");
+            list.replaceChildren();
+        }
+        const item = document.createElement("button");
+        item.className = "file-item";
+        item.type = "button";
+        item.dataset.sourceId = source.id;
+        const icon = document.createElement("span");
+        icon.className = "file-icon";
+        icon.textContent = source.type === "csv" ? "▤" : "◈";
+        const name = document.createElement("span");
+        name.textContent = source.name;
+        item.append(icon, name);
+        item.addEventListener("click", () => {
+            if (source.type === "csv") openDataset(source);
+            else openImage(source);
+        });
+        list.append(item);
+    }
+    function openDataset(source) {
+        state.activeSourceId = source.id;
+        const wc = $("#welcomeContent"); if (wc) wc.classList.add("hidden");
+        const dv = $("#dataView"); if (dv) dv.classList.remove("hidden");
+        $("#canvasBreadcrumb").textContent = source.name.toUpperCase();
+        $("#dataTitle").textContent = source.name;
+        $("#dataDescription").textContent = `${source.analysis.rowCount.toLocaleString("es")} registros · ${source.analysis.columnCount} columnas`;
+        const workspaceState = $("#workspaceState");
+        if (workspaceState) workspaceState.textContent = "DATASET LOADED";
+        renderStats(source.analysis);
+        populateSelectors(source);
+        populateAnalysisColumnSelector(source);
+        renderTable(source.dataset);
+        updateChart(source);
+        $("#datasetProperties").innerHTML = `
+            <div class="property-row"><span>Rows</span><span>${source.analysis.rowCount}</span></div>
+            <div class="property-row"><span>Columns</span><span>${source.analysis.columnCount}</span></div>
+            <div class="property-row"><span>Numeric</span><span>${source.analysis.numericColumns.length}</span></div>
+            <div class="property-row"><span>Categorical</span><span>${source.analysis.categoricalColumns.length}</span></div>`;
+        $("#inspectorNote").textContent = "Dataset analyzed.";
+        document.querySelectorAll("#sourceList .file-item").forEach(item => item?.classList?.toggle("active", item.dataset.sourceId === source.id));
+    }
+    function renderStats(analysis) {
+        const cards = [
+            ["ROWS", analysis.rowCount], ["COLUMNS", analysis.columnCount],
+            ["NUMERIC FIELDS", analysis.numericColumns.length], ["CATEGORICAL FIELDS", analysis.categoricalColumns.length]
+        ];
+        $("#datasetStats").innerHTML = cards.map(([label, value]) => `<div class="stat-card"><span>${label}</span><strong>${value}</strong></div>`).join("");
+    }
+    function populateSelectors(source) {
+        const valueSelect = $("#valueColumn"), categorySelect = $("#categoryColumn"), identifierSelect = $("#identifierColumn");
+        valueSelect.innerHTML = ""; categorySelect.innerHTML = ""; identifierSelect.innerHTML = "";
+        const numeric = source.analysis.numericColumns;
+        const categories = source.analysis.categoricalColumns;
+        (numeric.length ? numeric : source.dataset.headers).forEach(name => valueSelect.add(new Option(name, name)));
+        (categories.length ? categories : source.dataset.headers.filter(name => name !== valueSelect.value)).forEach(name => categorySelect.add(new Option(name, name)));
+        if (!categorySelect.options.length) categorySelect.add(new Option(source.dataset.headers[0], source.dataset.headers[0]));
+
+        identifierSelect.add(new Option("Generated row ID (ORBE)", "__orbe_generated__"));
+        source.dataset.headers.forEach(name => identifierSelect.add(new Option(name, name)));
+        const detected = source.dataset.headers.find(name => /^(id|_id|uuid|identifier|identificador|codigo|código|code|record_id|row_id)$/i.test(name.trim()));
+        identifierSelect.value = detected || "__orbe_generated__";
+    }
+    function populateAnalysisColumnSelector(source) {
+        const select = $("#analysisColumnSelect");
+        select.replaceChildren(...source.dataset.headers.map(header => new Option(header, header)));
+        select.disabled = source.dataset.headers.length === 0;
+        select.value = source.analysis.numericColumns[0] ?? source.dataset.headers[0] ?? "";
+        renderSelectedColumnAnalysis(source);
+    }
+    function renderSelectedColumnAnalysis(source) {
+        const column = source.analysis.columns.find(item => item.name === $("#analysisColumnSelect").value);
+        renderColumnAnalysis($("#columnAnalysisView"), column, source.analysis.rowCount);
+    }
+    function clearColumnAnalysis() {
+        const select = $("#analysisColumnSelect");
+        select.replaceChildren(new Option("Select a tabular source", ""));
+        select.disabled = true;
+        renderColumnAnalysis($("#columnAnalysisView"), null, 0);
+    }
+    function renderTable(dataset) {
+        const rows = previewRows(dataset.rows);
+        const table = $("#dataTable");
+        const identifierHeader = "ORBE ROW ID";
+        table.innerHTML = `<thead><tr><th>${identifierHeader}</th>${dataset.headers.map(header => `<th>${escapeHTML(header)}</th>`).join("")}</tr></thead>
+            <tbody>${rows.map((row, index) => `<tr><td>ROW-${String(index + 1).padStart(4, "0")}</td>${dataset.headers.map(header => `<td>${escapeHTML(row[header] ?? "")}</td>`).join("")}</tr>`).join("")}</tbody>`;
+        $("#tableCount").textContent = `SHOWING ${rows.length} / ${dataset.rows.length}`;
+    }
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    }
+    function updateChart(source) {
+        const valueColumn = $("#valueColumn").value;
+        const categoryColumn = $("#categoryColumn").value;
+        const identifierColumn = $("#identifierColumn").value;
+        const chartType = $("#chartType").value;
+        if (!valueColumn || !categoryColumn) return;
+
+        renderVisualization({
+            dataset: source.dataset, valueColumn, categoryColumn, identifierColumn, type: chartType,
+            container: $("#chartContainer"),
+            onSelect: selection => {
+                const identifiers = selection.records.slice(0, 8).map(record => `${escapeHTML(record.identifier)} · fila ${record.rowIndex + 1}`).join("<br>");
+                const remaining = selection.recordCount - Math.min(selection.recordCount, 8);
+                $("#selectionInfo").innerHTML = `<span>◈</span><p>${escapeHTML(selection.label)}</p><small><strong>${escapeHTML(selection.column)}</strong> · ${Number(selection.value).toLocaleString("es", { maximumFractionDigits: 2 })}</small><div class="selection-details"><span>${selection.recordCount} REGISTROS AGRUPADOS</span><small>${identifiers || "Sin identificadores disponibles"}${remaining > 0 ? `<br>+ ${remaining} más` : ""}</small></div>`;
+                $("#inspectorNote").textContent = "Selection shows the source records behind this chart value.";
+            }
+        });
+
+        const groups = new Map();
+        source.dataset.rows.forEach(row => {
+            const raw = String(row[valueColumn] ?? "").trim();
+            const value = Number(raw.replace(/\s/g, "").replace(",", "."));
+            if (!raw || !Number.isFinite(value)) return;
+            const category = String(row[categoryColumn] ?? "").trim() || "(vacío)";
+            groups.set(category, (groups.get(category) ?? 0) + value);
+        });
+        const entries = [...groups.entries()].sort((a, b) => b[1] - a[1]);
+        const totalRecords = source.dataset.rows.length;
+        const identifierLabel = identifierColumn === "__orbe_generated__" ? "ROW-0001, ROW-0002… (generados por ORBE)" : `la columna «${identifierColumn}»`;
+        const safeCategory = escapeHTML(categoryColumn);
+        const safeValue = escapeHTML(valueColumn);
+        const aggregation = `Cada ${chartType === "bar" ? "barra" : "punto"} agrupa los registros que comparten «${safeCategory}» y muestra la suma de «${safeValue}». El eje X muestra las categorías; el eje Y muestra esa suma. No es un promedio.`;
+        const orderNote = chartType === "line" ? " La línea conecta las categorías en el orden en que aparecen por primera vez en el CSV; no implica que sean fechas ni una tendencia temporal." : "";
+        const top = entries[0];
+        const low = entries[entries.length - 1];
+        const summary = top ? ` Hay ${entries.length} categorías y ${totalRecords} filas en el archivo. La suma más alta es «${escapeHTML(top[0])}» (${Number(top[1]).toLocaleString("es", { maximumFractionDigits: 2 })}); la más baja es «${escapeHTML(low[0])}» (${Number(low[1]).toLocaleString("es", { maximumFractionDigits: 2 })}).` : " No se encontraron valores numéricos válidos.";
+        $("#chartExplanation").innerHTML = `${aggregation}${orderNote}<br><br><span class="explanation-secondary">Unidad: el CSV no especifica una unidad, así que ORBE muestra el valor original sin asumir si son dólares, unidades u otra medida. Identificación de filas: ${escapeHTML(identifierLabel)}. Si una barra reúne varias filas, el Inspector muestra sus identificadores y números de fila.</span><br><br>${summary}${entries.length > 30 ? " Se visualizan las primeras 30 categorías según el orden del archivo." : ""}`;
+        $("#chartHeading").textContent = `${valueColumn.toUpperCase()} BY ${categoryColumn.toUpperCase()}`;
+        $("#selectionInfo").innerHTML = '<span>◇</span><p>No object selected.</p><small>Select a chart element to inspect the records behind it.</small>';
+    }
+    $("#chartType").addEventListener("change", () => {
+        const source = state.sources.find(item => item.id === state.activeSourceId);
+        if (source) updateChart(source);
+    });
+    $("#valueColumn").addEventListener("change", () => {
+        const source = state.sources.find(item => item.id === state.activeSourceId);
+        if (source) updateChart(source);
+    });
+    $("#categoryColumn").addEventListener("change", () => {
+        const source = state.sources.find(item => item.id === state.activeSourceId);
+        if (source) updateChart(source);
+    });
+    $("#identifierColumn").addEventListener("change", () => {
+        const source = state.sources.find(item => item.id === state.activeSourceId);
+        if (source) updateChart(source);
+    });
+    $("#analysisColumnSelect").addEventListener("change", () => {
+        const source = state.sources.find(item => item.id === state.activeSourceId);
+        if (source) renderSelectedColumnAnalysis(source);
+    });
+    $("#backToWelcome").addEventListener("click", showWelcome);
+    function openImage(source) {
+        state.activeSourceId = source.id;
+        clearColumnAnalysis();
+        $("#welcomeContent")?.classList?.remove("hidden");
+        $("#dataView")?.classList?.add("hidden");
+        $("#welcomeContent").innerHTML = `<div class="welcome-index"><span class="index-line"></span><span>IMAGE SOURCE</span></div><h1>${escapeHTML(source.name)}</h1><img src="${source.dataUrl}" alt="${escapeHTML(source.name)}" style="display:block;max-width:100%;max-height:55vh;margin-top:20px;object-fit:contain;border:1px solid var(--color-border)"><div class="welcome-actions"><button class="secondary-button" id="imageBackBtn">BACK TO WORKSPACE</button><button class="secondary-button" id="imageImportMoreBtn">IMPORT SOURCE</button></div>`;
+        $("#imageBackBtn")?.addEventListener("click", showWelcome);
+        $("#imageImportMoreBtn")?.addEventListener("click", openFileDialog);
+        $("#canvasBreadcrumb").textContent = source.name.toUpperCase();
+        $("#datasetProperties").innerHTML = `<div class="property-row"><span>Type</span><span>Image</span></div><div class="property-row"><span>Name</span><span>${escapeHTML(source.name)}</span></div>`;
+        document.querySelectorAll("#sourceList .file-item").forEach(item => item?.classList?.toggle("active", item.dataset.sourceId === source.id));
+    }
+
+    function createNewProject() {
+        state.sources = []; state.activeSourceId = null;
+        clearColumnAnalysis();
+        state.projectId = crypto.randomUUID();
+        setProjectName(`UNTITLED_${String(Date.now()).slice(-3)}`);
+        const sourceList = $("#sourceList");
+        if (sourceList) {
+            sourceList.className = "empty-sources";
+            sourceList.innerHTML = '<span class="empty-icon">◇</span><p>No sources imported.</p><span>Import an image or dataset to begin.</span>';
+        }
+        const dsProps = $("#datasetProperties");
+        if (dsProps) dsProps.innerHTML = '<div class="property-row"><span>Status</span><span>Waiting</span></div>';
+        const wsState = $("#workspaceState");
+        if (wsState) wsState.textContent = "EMPTY WORKSPACE";
+        const selInfo = $("#selectionInfo");
+        if (selInfo) selInfo.innerHTML = '<span>◇</span><p>No object selected.</p><small>Select a chart element to inspect its value.</small>';
+        showWelcome(); 
+        setStatus("NEW PROJECT CREATED"); 
+        scheduleAutosave();
+    }
+    $("#newProjectButton")?.addEventListener("click", createNewProject);
+
+    let autosaveTimer;
+    function scheduleAutosave() {
+        clearTimeout(autosaveTimer);
+        autosaveTimer = setTimeout(() => saveCurrentProject(true), 700);
+    }
+    async function saveCurrentProject(automatic = false) {
+        try {
+            await persistProject(state, workspace.getLayout());
+            $("#saveStatus").textContent = "SAVED";
+            setStatus(automatic ? "AUTOSAVED LOCALLY" : "PROJECT SAVED LOCALLY");
+        } catch (error) {
+            console.error(error);
+            $("#saveStatus").textContent = "ERROR";
+            setStatus("SAVE FAILED · STORAGE UNAVAILABLE");
+        }
+    }
+    $("#saveProjectButton").addEventListener("click", () => saveCurrentProject(false));
+    $("#exportButton").addEventListener("click", () => {
+        const payload = {
+            format: "ORBE_PROJECT", version: 1,
+            id: state.projectId, name: state.projectName, updatedAt: Date.now(),
+            mode: state.activeMode, activeSourceId: state.activeSourceId,
+            layout: workspace.getLayout(),
+            sources: state.sources.map(source => ({
+                id: source.id, name: source.name, type: source.type,
+                text: source.text ?? null, dataUrl: source.dataUrl ?? null
+            }))
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url; anchor.download = `${state.projectName}.orbe.json`; anchor.click();
+        URL.revokeObjectURL(url);
+        setStatus("PROJECT EXPORTED");
+    });
+
+    async function restoreProject() {
+        try {
+            const saved = await restoreLatest();
+            if (!saved) return;
+            state.projectId = saved.id;
+            setProjectName(saved.name);
+            state.activeMode = saved.mode ?? "discovery";
+            document.querySelectorAll(".context-tab").forEach(button => {
+                button.classList.toggle("active", button.dataset.mode === state.activeMode);
+            });
+            for (const item of saved.sources ?? []) {
+                const source = item;
+                if (source.type === "csv" && source.text) {
+                    source.dataset = parseCSV(source.text);
+                    source.analysis = analyzeDataset(source.dataset);
+                    source.format ??= source.dataset.delimiter === "json" ? "json" : source.dataset.delimiter === "txt" ? "txt" : "csv";
+                }
+                state.sources.push(source);
+                addSource(source);
+            }
+            if (saved.layout) {
+                localStorage.setItem("orbe-workspace-layout", JSON.stringify(saved.layout));
+                workspace.apply();
+            }
+            const active = state.sources.find(source => source.id === saved.activeSourceId)
+                ?? state.sources.find(source => source.type === "csv")
+                ?? state.sources[0];
+            if (active?.type === "csv") openDataset(active);
+            else if (active?.type === "image" && active.dataUrl) openImage(active);
+            $("#saveStatus").textContent = "SAVED";
+            setStatus("PROJECT RESTORED");
+        } catch (error) {
+            console.warn("No se pudo restaurar el proyecto:", error);
+        }
+    }
+
+    updateZoom();
+    workspace.apply();
+    restoreProject();
+    setStatus("SYSTEM READY");
+    console.log(`ORBE ${ORBE_VERSION} initialized.`);
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootORBE, { once: true });
+} else {
+    bootORBE();
+}
