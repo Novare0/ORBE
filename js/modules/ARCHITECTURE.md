@@ -2,7 +2,7 @@
 
 ## Scope And Status
 
-This document records the verified 0.3.1 implementation and its technical contracts. ORBE 0.3.1 is the feature-frozen Discovery baseline for the initial delivery. The next planned phase is Experiment 0.4.0, based on **Experiment = Data as Material**; it is context only and is not implemented here.
+This document records the feature-frozen Discovery 0.3.1 baseline and the initial Experiment 0.4.0 beta contracts. Discovery remains unchanged; Experiment is a partial implementation under active development.
 
 ## Stage A: Existing Responsibilities
 
@@ -18,7 +18,7 @@ This document records the verified 0.3.1 implementation and its technical contra
 - `visualization.js` renders SVG bar/line charts and selection details. Chart aggregation is still presentation-local and is not a general analysis/relationship API.
 - `workspace.js` handles panel resize, visibility, reset, and persisted layout.
 - `projects.js` builds project snapshots; `storage.js` writes/loads them from IndexedDB with LocalStorage fallback.
-- `csv.js` is the compatibility facade for historical parsing, analysis, and preview exports.
+- `csv.js` is the compatibility facade for historical parsing, analysis, and preview exports.\n- `experiment/experiment-state.js`, `mapping-engine.js`, `transformation-engine.js`, and `experiment-engine.js` validate versioned specs, map source fields to channels, apply deterministic transformations, and evaluate complete experiment records.\n- `experiment/particle-field.js` renders evaluated records to Canvas 2D; the Experiment workspace in `app.js` provides the initial Live Mapping controls.
 
 `css/app.css` and `js/modules.js` are not loaded by the current entrypoint. `js/modules.js` looks for the obsolete `#file-import-input` and calls the text-based `parseCSV` facade with a File; do not activate it without reconciling its contract. The active design uses the four split stylesheets listed above.
 
@@ -100,8 +100,8 @@ Missing means `null`, `undefined`, or a value whose string form trims to empty. 
 
 **Limitations:** no automated test suite is configured; analysis is synchronous; no Web Worker or large-dataset benchmark; no manual type override; generic fallback statistics for `identifier`/`text` without a tailored Inspector view; chart aggregation remains duplicated outside the Analysis Engine; date parsing is intentionally conservative; chart parsing can differ from statistical parsing.
 
-**Planned, not implemented:** data-quality checks (duplicates, incomplete rows, format inconsistencies, IQR outlier observations); relationship analysis (Pearson, category comparison, associations, temporal trends); XLSX adapter; manual column type overrides; Experiment Engine/Live Mapping; Image Lab/Text Lab; Composition Studio. Do not describe these as existing capabilities.
+**Experiment 0.4.0 beta (partial):** Live Mapping for X/Y/size/color, Canvas 2D Particle Field, explicit numeric interpretation for eligible categorical columns, seeded jitter, render limits, diagnostics, and experiment-spec persistence in project snapshots. The beta does not yet include a generator library, full transformation authoring UI, point-level selection, or browser-level automated tests.\n\n**Planned, not implemented:** data-quality checks (duplicates, incomplete rows, format inconsistencies, IQR outlier observations); relationship analysis (Pearson, category comparison, associations, temporal trends); XLSX adapter; manual Discovery type overrides; additional Experiment generators and transformations; Image Lab/Text Lab; Composition Studio. Do not describe these as existing capabilities.
 
 ## Next Development Direction
 
-The 0.3.1 Discovery baseline is feature-frozen for initial delivery. The next phase is planned as Experiment 0.4.0, concept **Experiment = Data as Material**. This statement records direction only; it does not implement Experiment or alter the broader provisional roadmap.
+The 0.3.1 Discovery baseline remains feature-frozen. Experiment 0.4.0 is under active beta development as **Data as Material**. The initial beta focuses on Live Mapping and Particle Field before expanding generators or Composition.

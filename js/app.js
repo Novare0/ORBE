@@ -4,8 +4,10 @@ import { initWorkspace } from "./modules/workspace.js";
 import { renderVisualization } from "./modules/visualization.js";
 import { persistProject, restoreLatest } from "./modules/projects.js";
 import { renderColumnAnalysis } from "./modules/analysis-view.js";
+import { evaluateExperiment } from "./modules/experiment/experiment-engine.js";
+import { renderParticleField } from "./modules/experiment/particle-field.js";
 
-const ORBE_VERSION = "0.3.1";
+const ORBE_VERSION = "0.4.0-beta.1";
 
 function bootORBE() {
 
@@ -16,7 +18,9 @@ function bootORBE() {
         activeMode: "discovery",
         zoom: 100,
         sources: [],
-        activeSourceId: null
+        activeSourceId: null,
+        experimentResult: null,
+        experimentSpec: null
     };
 
     const explorer = $("#explorerPanel");
@@ -85,6 +89,7 @@ function bootORBE() {
         }
         welcome.classList?.remove("hidden");
         $("#dataView")?.classList?.add("hidden");
+        $("#experimentView")?.classList?.add("hidden");
         $("#canvasBreadcrumb").textContent = "MAIN CANVAS";
         const activeSource = state.sources.find(source => source.id === state.activeSourceId);
         const workspaceState = $("#workspaceState");
@@ -141,7 +146,8 @@ function bootORBE() {
         document.querySelectorAll(".context-tab").forEach(tab => tab?.classList?.remove("active"));
         button?.classList?.add("active");
         state.activeMode = button.dataset.mode;
-        setStatus(`${state.activeMode.toUpperCase()} MODE`);
+        activateMode(state.activeMode);
+        setStatus(state.activeMode === "composition" ? "COMPOSITION · COMING SOON" : `${state.activeMode.toUpperCase()} MODE`);
     }));
 
     function openFileDialog(event) {
@@ -285,6 +291,7 @@ function bootORBE() {
             <div class="property-row"><span>Categorical</span><span>${source.analysis.categoricalColumns.length}</span></div>`;
         $("#inspectorNote").textContent = "Dataset analyzed.";
         document.querySelectorAll("#sourceList .file-item").forEach(item => item?.classList?.toggle("active", item.dataset.sourceId === source.id));
+        if (state.activeMode === "experiment") activateMode("experiment");
     }
     function renderStats(analysis) {
         const cards = [
@@ -293,6 +300,139 @@ function bootORBE() {
         ];
         $("#datasetStats").innerHTML = cards.map(([label, value]) => `<div class="stat-card"><span>${label}</span><strong>${value}</strong></div>`).join("");
     }
+    function populateExperimentControls(source) {
+        const fields = source.analysis.columns.filter(field => !["identifier", "text"].includes(field.type));
+        const numericFields = fields.filter(field => ["numeric", "categorical"].includes(field.type));
+        const categoricalFields = fields.filter(field => ["categorical", "boolean", "datetime"].includes(field.type));
+        const fill = (selector, options, placeholder, preferred) => {
+            const select = $(selector);
+            select.replaceChildren();
+            if (placeholder) select.add(new Option(placeholder, ""));
+            for (const field of options) {
+                const suffix = field.type === "numeric" ? "" : " · interpret as numeric";
+                select.add(new Option(field.name + suffix, field.name));
+            }
+            if (preferred && [...select.options].some(option => option.value === preferred)) select.value = preferred;
+        };
+        const firstNumeric = numericFields[0]?.name ?? "";
+        const secondNumeric = numericFields.find(field => field.name !== firstNumeric)?.name ?? firstNumeric;
+        fill("#experimentX", numericFields, null, firstNumeric);
+        fill("#experimentY", numericFields, null, secondNumeric);
+        fill("#experimentSize", numericFields, "NONE · DEFAULT SIZE", "");
+        fill("#experimentColor", categoricalFields, "NONE · SINGLE COLOR", categoricalFields[0]?.name ?? "");
+        const canRun = numericFields.length > 0;
+        $("#runExperiment").disabled = !canRun;
+        $("#experimentDiagnostics").textContent = canRun
+            ? "Numeric channels accept numeric fields or an explicit numeric interpretation of categorical fields. Identifier and long-text fields remain labels only."
+            : "No eligible numeric or categorical fields were found in this source.";
+    }
+
+    function activateMode(mode) {
+        const source = state.sources.find(item => item.id === state.activeSourceId);
+        const welcome = $("#welcomeContent");
+        const discovery = $("#dataView");
+        const experiment = $("#experimentView");
+        if (mode === "experiment") {
+            welcome?.classList.add("hidden");
+            discovery?.classList.add("hidden");
+            experiment?.classList.remove("hidden");
+            $("#canvasBreadcrumb").textContent = source ? `EXPERIMENT / ${source.name.toUpperCase()}` : "EXPERIMENT";
+            if (source?.type === "csv") {
+                populateExperimentControls(source);
+                const savedSpec = state.experimentSpec?.sourceId === source.id ? state.experimentSpec : null;
+                if (savedSpec) {
+                    $("#experimentX").value = savedSpec.channels.x?.column ?? "";
+                    $("#experimentY").value = savedSpec.channels.y?.column ?? "";
+                    $("#experimentSize").value = savedSpec.channels.size?.column ?? "";
+                    $("#experimentColor").value = savedSpec.channels.color?.column ?? "";
+                    const jitterStep = savedSpec.transformations.find(step => step.type === "jitter" && step.params.field === "y");
+                    $("#experimentJitter").value = jitterStep ? Number(jitterStep.params.amplitude) * 100 : 0;
+                }
+                runExperiment(source, savedSpec);
+            } else {
+                $("#experimentHeading").textContent = "LIVE MAPPING / NO SOURCE";
+                $("#experimentCount").textContent = "0 PARTICLES";
+                $("#experimentDiagnostics").textContent = "Import a CSV, JSON or structured TXT source to begin.";
+                const canvas = $("#particleCanvas");
+                if (canvas) renderParticleField(canvas, { elements: [] });
+            }
+            return;
+        }
+        experiment?.classList.add("hidden");
+        if (mode === "discovery" && source?.type === "csv") {
+            welcome?.classList.add("hidden");
+            discovery?.classList.remove("hidden");
+            $("#canvasBreadcrumb").textContent = source.name.toUpperCase();
+        } else if (mode === "discovery") {
+            discovery?.classList.add("hidden");
+            welcome?.classList.remove("hidden");
+            $("#canvasBreadcrumb").textContent = "MAIN CANVAS";
+        }
+    }
+
+    function runExperiment(source = state.sources.find(item => item.id === state.activeSourceId), specOverride = null) {
+        if (!source || source.type !== "csv") return;
+        const xColumn = $("#experimentX").value;
+        const yColumn = $("#experimentY").value;
+        const sizeColumn = $("#experimentSize").value;
+        const colorColumn = $("#experimentColor").value;
+        if (!xColumn || !yColumn) {
+            $("#experimentDiagnostics").textContent = "Choose valid X and Y fields before generating the field.";
+            return;
+        }
+        const field = name => source.analysis.columns.find(column => column.name === name);
+        const numericChannel = (column, range) => {
+            if (!column) return null;
+            const meta = field(column);
+            return {
+                column,
+                ...(meta?.type === "numeric" ? {} : { interpretation: "numeric" }),
+                scale: "linear",
+                range
+            };
+        };
+        const jitter = Math.max(0, Math.min(20, Number($("#experimentJitter").value) || 0));
+        const spec = specOverride ?? {
+            name: "PARTICLE_FIELD",
+            seed: 42,
+            channels: {
+                x: numericChannel(xColumn, [0, 1]),
+                y: numericChannel(yColumn, [0, 1]),
+                size: numericChannel(sizeColumn, [2, 7]),
+                color: colorColumn ? { column: colorColumn, scale: "categorical" } : null
+            },
+            transformations: jitter > 0 ? [{ type: "jitter", params: { field: "y", amplitude: jitter / 100 } }] : [],
+            renderLimits: { maxElements: 5000, maxCategories: 64 }
+        };
+        try {
+            const result = evaluateExperiment(source, spec);
+            state.experimentResult = result;
+            state.experimentSpec = result.spec;
+            const canvas = $("#particleCanvas");
+            const rendered = renderParticleField(canvas, result);
+            $("#experimentHeading").textContent = `LIVE MAPPING / ${xColumn.toUpperCase()} × ${yColumn.toUpperCase()}`;
+            $("#experimentCount").textContent = `${rendered.rendered.toLocaleString("es")} / ${result.evaluatedCount.toLocaleString("es")} PARTICLES`;
+            const notes = [];
+            if (result.missingCount) notes.push(`${result.missingCount} ROWS WITH MISSING VALUES`);
+            if (result.invalidCount) notes.push(`${result.invalidCount} ROWS WITH INVALID VALUES`);
+            if (result.truncated) notes.push(`RENDER LIMIT: ${result.renderedCount} OF ${result.evaluatedCount}`);
+            for (const diagnostic of result.diagnostics) notes.push(`${diagnostic.channel.toUpperCase()}: ${diagnostic.observedCount} CATEGORIES (LIMIT ${diagnostic.maxCategories})`);
+            $("#experimentDiagnostics").textContent = notes.length ? notes.join(" · ") : "All mapped records evaluated. Source data remains unchanged.";
+            setStatus(`EXPERIMENT GENERATED · ${result.renderedCount} ELEMENTS`);
+            scheduleAutosave();
+        } catch (error) {
+            reportError("RUNNING EXPERIMENT", error);
+            $("#experimentDiagnostics").textContent = error.message;
+        }
+    }
+
+    $("#runExperiment")?.addEventListener("click", () => runExperiment());
+    ["#experimentX", "#experimentY", "#experimentSize", "#experimentColor", "#experimentJitter"].forEach(selector => {
+        $(selector)?.addEventListener("change", () => {
+            if (state.experimentResult) runExperiment();
+        });
+    });
+
     function populateSelectors(source) {
         const valueSelect = $("#valueColumn"), categorySelect = $("#categoryColumn"), identifierSelect = $("#identifierColumn");
         valueSelect.innerHTML = ""; categorySelect.innerHTML = ""; identifierSelect.innerHTML = "";
@@ -401,6 +541,7 @@ function bootORBE() {
         clearColumnAnalysis();
         $("#welcomeContent")?.classList?.remove("hidden");
         $("#dataView")?.classList?.add("hidden");
+        $("#experimentView")?.classList?.add("hidden");
         $("#welcomeContent").innerHTML = `<div class="welcome-index"><span class="index-line"></span><span>IMAGE SOURCE</span></div><h1>${escapeHTML(source.name)}</h1><img src="${source.dataUrl}" alt="${escapeHTML(source.name)}" style="display:block;max-width:100%;max-height:55vh;margin-top:20px;object-fit:contain;border:1px solid var(--color-border)"><div class="welcome-actions"><button class="secondary-button" id="imageBackBtn">BACK TO WORKSPACE</button><button class="secondary-button" id="imageImportMoreBtn">IMPORT SOURCE</button></div>`;
         $("#imageBackBtn")?.addEventListener("click", showWelcome);
         $("#imageImportMoreBtn")?.addEventListener("click", openFileDialog);
@@ -410,7 +551,7 @@ function bootORBE() {
     }
 
     function createNewProject() {
-        state.sources = []; state.activeSourceId = null;
+        state.sources = []; state.activeSourceId = null; state.experimentResult = null; state.experimentSpec = null;
         clearColumnAnalysis();
         state.projectId = crypto.randomUUID();
         setProjectName(`UNTITLED_${String(Date.now()).slice(-3)}`);
@@ -453,6 +594,7 @@ function bootORBE() {
             format: "ORBE_PROJECT", version: 1,
             id: state.projectId, name: state.projectName, updatedAt: Date.now(),
             mode: state.activeMode, activeSourceId: state.activeSourceId,
+            experimentSpec: state.experimentSpec,
             layout: workspace.getLayout(),
             sources: state.sources.map(source => ({
                 id: source.id, name: source.name, type: source.type,
@@ -474,6 +616,7 @@ function bootORBE() {
             state.projectId = saved.id;
             setProjectName(saved.name);
             state.activeMode = saved.mode ?? "discovery";
+            state.experimentSpec = saved.experimentSpec ?? null;
             document.querySelectorAll(".context-tab").forEach(button => {
                 button.classList.toggle("active", button.dataset.mode === state.activeMode);
             });
@@ -496,6 +639,7 @@ function bootORBE() {
                 ?? state.sources[0];
             if (active?.type === "csv") openDataset(active);
             else if (active?.type === "image" && active.dataUrl) openImage(active);
+            activateMode(state.activeMode);
             $("#saveStatus").textContent = "SAVED";
             setStatus("PROJECT RESTORED");
         } catch (error) {

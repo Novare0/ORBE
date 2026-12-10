@@ -5,7 +5,7 @@
 - Product: ORBE — Visual Intelligence Space
 - Source version: 0.3.1, from `ORBE_VERSION` in `js/app.js` and the visible version indicators in `index.html`.
 - Last updated: 2026-12-08
-- Current development phase: Discovery and descriptive-analysis foundation; the statistical foundation exists, while data quality and relationship analysis remain planned.
+- Current development phase: Experiment 0.4.0 beta, extending the frozen Discovery 0.3.1 baseline with Live Mapping and a Canvas 2D Particle Field.
 - Current source baseline: 0.3.1. No package manifest, release manifest, or automated test configuration is present, so this is the version declared by the application, not an independently certified release.
 - Detailed technical contracts: [js/modules/ARCHITECTURE.md](js/modules/ARCHITECTURE.md). Source code is authoritative where that document conflicts with implementation.
 
@@ -22,7 +22,7 @@ ORBE is a local-first visual intelligence environment for importing information,
 These are product concepts. The implementation status below describes what the source currently does, not what the labels promise.
 
 - **DISCOVERY** — Understand information, inspect properties, calculate statistics, and identify patterns. The current build imports tabular sources, classifies columns, computes descriptive summaries, shows them in the Inspector, and draws basic charts.
-- **EXPERIMENT** — Transform information, map data to visual properties, generate structures, and explore variants. **Planned.** Currently the tab only updates and persists the selected mode; it does not provide an Experiment Engine.
+- **EXPERIMENT** — Transform information, map data to visual properties, generate structures, and explore variants. **PARTIAL (0.4.0-beta.1).** Live Mapping controls and a Canvas 2D Particle Field are connected to the Experiment Engine. Structural/math transformations beyond the initial jitter control and broader generator library remain planned.
 - **COMPOSITION** — Arrange visual elements and prepare outputs. **Planned.** Currently the tab only updates and persists the selected mode; it does not provide a Composition Studio.
 
 ## Verified Implementation
@@ -36,7 +36,7 @@ These are product concepts. The implementation status below describes what the s
 - Column classification returns `type`, `confidence`, `count`, and `evidence`. Confidence is a heuristic evidence score, not a calibrated probability. Numeric conversion uses an 80% threshold. Numeric uniqueness alone does not make a column an identifier. Header/UUID signals, boolean labels, date/time patterns, and long-text heuristics are also used.
 - The Analysis Engine preserves the compatibility summary fields `rowCount`, `columnCount`, `columns`, `numericColumns`, and `categoricalColumns`. Each column has a type-specific `statistics` object and legacy flat fields such as `count`, `missing`, `unique`, `min`, `max`, `sum`, and `mean`.
 
-### Current Statistics
+### Experiment Beta (0.4.0-beta.1)\n\n- The Experiment core lives under `js/modules/experiment/`: versioned specs/state, deterministic mapping, transformations, evaluation, and a Canvas 2D Particle Field renderer.\n- The beta workspace maps X, Y, optional size, and categorical color from an active tabular source. Categorical fields selected for spatial channels are explicitly interpreted as numeric; `identifier` and `text` remain label-only.\n- Missing/invalid mappings are rendered in a neutral tone and reported; render limits and category-limit diagnostics are surfaced. Jitter is seed-stable and can be adjusted in the workspace.\n- The active experiment spec is included in local project snapshots and exported project JSON.\n- This is an early beta: no multi-generator library, no full transformation editor, no per-point selection/hover inspector, and no automated browser/UI tests yet.\n\n## Current Statistics
 
 - **Numeric:** valid count, missing, invalid, unique, minimum, maximum, sum, mean, median, mode, range, population variance, population standard deviation, Q1/Q2/Q3, and IQR. Missing/invalid values are excluded from numeric calculations and reported separately. If every value is unique, mode is empty. Tied repeated modes are retained. Undefined scalar statistics are `null` when there are no valid numbers.
 - **Categorical:** valid count, missing, unique groups, frequency, percentage, most/least frequent groups, and observed spellings. Grouping applies NFC normalization, trim, whitespace collapse, and case folding; original spellings remain available in `variants`. Percentages use valid observed categories as the denominator.
@@ -170,7 +170,7 @@ Workspace concepts are Explorer (sources/projects), Canvas (welcome, dataset vie
 | Descriptive statistics | IMPLEMENTED | Numeric, categorical, boolean, and temporal summaries. |
 | Basic SVG bar/line charts | IMPLEMENTED | Aggregation remains in visualization/presentation code. |
 | IndexedDB and LocalStorage persistence | IMPLEMENTED | Latest local project restore; no project chooser. |
-| Experiment Engine / Live Mapping | PLANNED | No functional engine currently. |
+| Experiment Engine / Live Mapping | PARTIAL | Core evaluator and initial Particle Field beta workspace; see beta limitations. |
 | Composition Studio | PLANNED | No composition authoring workflow currently. |
 | Data quality / outlier inspection | PLANNED | No duplicate, IQR outlier, or format-quality engine. |
 | Relationship analysis | PLANNED | No Pearson, association, category comparison, or temporal trend engine. |
@@ -180,7 +180,7 @@ Workspace concepts are Explorer (sources/projects), Canvas (welcome, dataset vie
 Provisional roadmap; planned items are not promises or implemented features:
 
 - **0.3.x:** complete Discovery and analytical foundations.
-- **0.4.0:** Experiment Engine, Live Mapping, initial creative generators.
+- **0.4.0:** Experiment Engine, Live Mapping, initial creative generators (beta in progress).
 - **0.5.0:** expanded visual and media analysis.
 - **0.6.0:** advanced experimentation.
 - **0.7.0:** relationship exploration.
@@ -240,4 +240,4 @@ If sources conflict, use this precedence: actual source code defines current imp
 - **0.3.1 source baseline:** descriptive statistics for numeric, categorical, boolean, and temporal columns; column-analysis Inspector view; version indicators updated.
 - **0.3.0 source architecture:** Source Engine, format adapter registry, normalization, column classification, initial Analysis Engine, and compatibility facade.
 - **0.2.7 archive:** retained root ZIP is a stale packaged snapshot, not the active source.
-- **2026-12-08:** master context created from an audit of current source, active imports, module contracts, CSS references, assets, and the archived package version.
+- **2026-12-08:** master context created from an audit of current source, active imports, module contracts, CSS references, assets, and the archived package version.\n- **2026-12-10:** Experiment 0.4.0-beta.1 adds Live Mapping controls, Canvas 2D Particle Field, jitter control, and project-spec persistence.

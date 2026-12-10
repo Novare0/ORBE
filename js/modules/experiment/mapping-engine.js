@@ -1,5 +1,6 @@
 import { parseBooleanValue, parseDateTimeValue, parseNumericValue } from "../column-classifier.js";
 import { createSeededRandom, DEFAULT_RENDER_LIMITS } from "./experiment-state.js";
+import { normalizeCategoryKey } from "../statistics.js";
 
 export const DEFAULT_CATEGORICAL_PALETTE = Object.freeze([
     "#BD93F9", "#8BE9FD", "#FF79C6", "#50FA7B",
@@ -13,7 +14,7 @@ export function isMissingCell(value) {
 }
 
 export function normalizeCategoryToken(value) {
-    return String(value).normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+    return normalizeCategoryKey(String(value));
 }
 
 export function formatCategoryDisplay(value) {
@@ -306,7 +307,16 @@ export function mapChannel(channelSpec, normalizedDataset, schemaMap, seed = 42,
         throw new Error(`Column "${channelSpec.column}" (${fieldMeta.type}) is label-only and cannot be mapped to a visual channel.`);
     }
 
+    const channelName = options.channelName ?? null;
+    const isNumeric = fieldMeta.type === "numeric" || channelSpec.interpretation === "numeric";
+    if (["x", "y", "size"].includes(channelName) && !isNumeric) {
+        throw new Error(`Column "${channelSpec.column}" (${fieldMeta.type}) cannot be mapped to the ${channelName.toUpperCase()} channel: numeric data is required.`);
+    }
+
     const scale = channelSpec.scale ?? "linear";
+    if (channelName === "color" && !isNumeric && scale !== "categorical") {
+        throw new Error(`Column "${channelSpec.column}" (${fieldMeta.type}) requires a categorical scale for the COLOR channel.`);
+    }
     const range = Array.isArray(channelSpec.range) && channelSpec.range.length === 2
         ? [Number(channelSpec.range[0]), Number(channelSpec.range[1])]
         : [0, 1];
@@ -341,6 +351,7 @@ export function mapChannel(channelSpec, normalizedDataset, schemaMap, seed = 42,
         return {
             column: channelSpec.column,
             mode: "categorical",
+            declaredType: extracted.declaredType,
             values: resultValues,
             numericValues,
             status,
@@ -384,6 +395,7 @@ export function mapChannel(channelSpec, normalizedDataset, schemaMap, seed = 42,
     return {
         column: channelSpec.column,
         mode: scale,
+        declaredType: extracted.declaredType,
         values: resultValues,
         numericValues,
         status,

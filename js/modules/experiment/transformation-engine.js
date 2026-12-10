@@ -1,4 +1,5 @@
 import { createSeededRandom, validateTransformSpec } from "./experiment-state.js";
+import { hashStringDeterministic } from "./mapping-engine.js";
 
 const CHANNEL_KEYS = ["x", "y", "size", "color"];
 
@@ -43,9 +44,24 @@ export function applySingleTransformation(records, step, seed = 42) {
             return transformNumericField(records, params, v => Math.min(max, Math.max(min, v)));
         }
         case "jitter": {
-            const rng = createSeededRandom(seed);
             const amplitude = Number(params.amplitude ?? 0);
-            return transformNumericField(records, params, v => v + ((rng() * 2) - 1) * amplitude);
+            const field = params.field ?? "y";
+            let transformedCount = 0;
+            const next = records.map((record, index) => {
+                const copy = syncRecordChannels(record);
+                const currentValue = copy[field];
+                if (typeof currentValue === "number" && Number.isFinite(currentValue)) {
+                    const identity = `${copy.sourceId ?? ""}:${copy.rowIndex ?? index}`;
+                    const rowSeed = hashStringDeterministic(`${seed}:${identity}`);
+                    const random = createSeededRandom(rowSeed)();
+                    const updated = currentValue + ((random * 2) - 1) * amplitude;
+                    copy[field] = updated;
+                    if (CHANNEL_KEYS.includes(field)) copy.channels[field] = updated;
+                    transformedCount++;
+                }
+                return copy;
+            });
+            return { records: next, meta: { field, transformedCount, identityStable: true } };
         }
         case "sort":
             return transformSort(records, params);

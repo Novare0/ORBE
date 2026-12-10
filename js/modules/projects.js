@@ -7,6 +7,7 @@ export function createProjectSnapshot(state, layout) {
         updatedAt: Date.now(),
         mode: state.activeMode,
         activeSourceId: state.activeSourceId,
+        experimentSpec: state.experimentSpec ?? null,
         layout,
         sources: state.sources.map(source => ({
             id: source.id, name: source.name, type: source.type,

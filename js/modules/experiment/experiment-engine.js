@@ -11,7 +11,7 @@ import { applyTransformations } from "./transformation-engine.js";
 export function evaluateExperiment(source, specInput = {}) {
     const { normalized, schema } = extractColumnSchema(source, source?.analysis ?? null);
     const totalSourceRows = normalized.rows.length;
-    const contentFingerprint = computeDatasetFingerprint(normalized);
+    const contentFingerprint = computeDatasetFingerprint(normalized, { normalized: true });
 
     const spec = createExperimentSpec({
         ...specInput,
@@ -21,7 +21,7 @@ export function evaluateExperiment(source, specInput = {}) {
         contentFingerprint: specInput.contentFingerprint ?? contentFingerprint
     });
 
-    const identityCheck = validateSourceIdentity(source, spec);
+    const identityCheck = validateSourceIdentity(source, spec, normalized);
     if (!identityCheck.valid) {
         throw new Error(`Source validation failed (${identityCheck.reason}) for experiment "${spec.id}".`);
     }
@@ -29,10 +29,10 @@ export function evaluateExperiment(source, specInput = {}) {
     const sourceId = source?.id ?? spec.sourceId ?? "UNKNOWN_SOURCE";
     const channelOpts = { maxCategories: spec.renderLimits.maxCategories };
 
-    const xMapped = mapChannel(spec.channels.x, normalized, schema, spec.seed, channelOpts);
-    const yMapped = mapChannel(spec.channels.y, normalized, schema, spec.seed, channelOpts);
-    const sizeMapped = mapChannel(spec.channels.size, normalized, schema, spec.seed, channelOpts);
-    const colorMapped = mapChannel(spec.channels.color, normalized, schema, spec.seed, channelOpts);
+    const xMapped = mapChannel(spec.channels.x, normalized, schema, spec.seed, { ...channelOpts, channelName: "x" });
+    const yMapped = mapChannel(spec.channels.y, normalized, schema, spec.seed, { ...channelOpts, channelName: "y" });
+    const sizeMapped = mapChannel(spec.channels.size, normalized, schema, spec.seed, { ...channelOpts, channelName: "size" });
+    const colorMapped = mapChannel(spec.channels.color, normalized, schema, spec.seed, { ...channelOpts, channelName: "color" });
     const labelMapped = extractLabels(normalized, schema, spec.channels.label);
 
     const baseRecords = new Array(totalSourceRows);
@@ -87,16 +87,18 @@ export function evaluateExperiment(source, specInput = {}) {
     const yArray = new Float64Array(elements.length);
     const sizeArray = new Float64Array(elements.length);
 
-    let missingCount = 0;
-    let invalidCount = 0;
-
     for (let i = 0; i < elements.length; i++) {
         const el = elements[i];
         xArray[i] = typeof el.x === "number" && Number.isFinite(el.x) ? el.x : NaN;
         yArray[i] = typeof el.y === "number" && Number.isFinite(el.y) ? el.y : NaN;
         sizeArray[i] = typeof el.size === "number" && Number.isFinite(el.size) ? el.size : NaN;
+    }
 
-        const statuses = Object.values(el.status ?? {});
+    // Diagnostics describe the complete evaluated result, not only the rendered sample.
+    let missingCount = 0;
+    let invalidCount = 0;
+    for (const record of transformedRecords) {
+        const statuses = Object.values(record.status ?? {});
         if (statuses.includes("missing")) missingCount++;
         if (statuses.includes("invalid")) invalidCount++;
     }

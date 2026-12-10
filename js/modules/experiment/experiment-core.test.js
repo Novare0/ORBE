@@ -40,12 +40,13 @@ test("extracts numeric and categorical columns while preserving missing and inva
     const source = makeSampleSource();
     const evaluated = evaluateExperiment(source, {
         channels: {
-            x: { column: "amount", scale: "linear", range: [0, 100] },
+            x: { column: "amount", interpretation: "numeric", scale: "linear", range: [0, 100] },
             color: { column: "category", scale: "categorical" }
         }
     });
 
     const numCol = evaluated.channelsMeta.x;
+    assert.equal(numCol.declaredType, "categorical");
     assert.equal(numCol.validCount, 3);
     assert.equal(numCol.missingCount, 1);
     assert.equal(numCol.invalidCount, 1);
@@ -65,7 +66,7 @@ test("deterministic normalization, category colors, and label-only enforcement",
         sourceId: source.id,
         seed: 99,
         channels: {
-            x: { column: "amount", scale: "linear", range: [10, 50] },
+            x: { column: "amount", interpretation: "numeric", scale: "linear", range: [10, 50] },
             color: { column: "category", scale: "categorical" },
             label: { columns: ["id", "notes"] }
         }
@@ -89,6 +90,10 @@ test("deterministic normalization, category colors, and label-only enforcement",
             channels: { x: { column: "notes", scale: "linear" } }
         });
     }, /label-only/);
+
+    assert.throws(() => {
+        createExperimentSpec({ channels: { x: { column: "amount", interpretation: "automatic" } } });
+    }, /Unsupported interpretation/);
 });
 
 test("preserves sourceId and rowIndex, keeps record.channels synchronized, and does not mutate input", () => {
@@ -98,9 +103,9 @@ test("preserves sourceId and rowIndex, keeps record.channels synchronized, and d
     const evaluated = evaluateExperiment(source, {
         seed: 7,
         channels: {
-            x: { column: "amount", scale: "linear", range: [0, 50] },
-            y: { column: "amount", scale: "linear", range: [0, 10] },
-            size: { column: "amount", scale: "linear", range: [2, 8] },
+            x: { column: "amount", interpretation: "numeric", scale: "linear", range: [0, 50] },
+            y: { column: "amount", interpretation: "numeric", scale: "linear", range: [0, 10] },
+            size: { column: "amount", interpretation: "numeric", scale: "linear", range: [2, 8] },
             color: { column: "category", scale: "categorical" }
         },
         transformations: [
@@ -160,17 +165,20 @@ test("maxCategories returns explicit diagnostic without merging into other", () 
 test("enforces explicit renderLimits and validates source identity including changed content with same ID and rowCount", () => {
     const source = makeSampleSource();
     const limited = evaluateExperiment(source, {
-        channels: { y: { column: "amount", scale: "linear" } },
+        channels: { y: { column: "amount", interpretation: "numeric", scale: "linear" } },
         renderLimits: { maxElements: 2, maxCategories: 10 }
     });
     assert.equal(limited.renderedCount, 2);
     assert.equal(limited.evaluatedCount, 5);
     assert.equal(limited.truncated, true);
+    assert.equal(limited.missingCount, 1);
+    assert.equal(limited.invalidCount, 1);
     assert.ok(typeof limited.contentFingerprint === "string" && limited.contentFingerprint.length > 0);
 
     const state = upsertExperimentSpec(createExperimentState(), limited.spec);
     const restored = deserializeExperimentState(serializeExperimentState(state));
     const active = restored.experiments[0];
+    assert.equal(active.channels.y.interpretation, "numeric");
 
     assert.equal(validateSourceIdentity(source, active).valid, true);
 
@@ -210,7 +218,7 @@ test("rejects invalid specs, unsupported transformations, bad ranges, bad scales
 
     assert.throws(() => {
         evaluateExperiment(source, {
-            channels: { x: { column: "amount", scale: "linear", range: [100, 10] } }
+            channels: { x: { column: "amount", interpretation: "numeric", scale: "linear", range: [100, 10] } }
         });
     }, /Invalid range/);
 
@@ -257,4 +265,43 @@ test("rejects invalid specs, unsupported transformations, bad ranges, bad scales
     assert.deepEqual(safeDeserialized.experiments[0].channels.y.range, [0, 1]);
     assert.equal(safeDeserialized.experiments[0].transformations.length, 1);
     assert.equal(safeDeserialized.experiments[0].transformations[0].type, "offset");
+});
+
+test("jitter is stable for each source row when record order changes", () => {
+    const records = [
+        { sourceId: "src-stable", rowIndex: 0, y: 10, channels: { y: 10 } },
+        { sourceId: "src-stable", rowIndex: 1, y: 20, channels: { y: 20 } },
+        { sourceId: "src-stable", rowIndex: 2, y: 30, channels: { y: 30 } }
+    ];
+    const jitter = [{ type: "jitter", params: { field: "y", amplitude: 2 } }];
+    const forward = applyTransformations(records, jitter, { seed: 123 }).records;
+    const reversed = applyTransformations([...records].reverse(), jitter, { seed: 123 }).records;
+    const forwardByRow = new Map(forward.map(record => [record.rowIndex, record.y]));
+    for (const record of reversed) {
+        assert.equal(record.y, forwardByRow.get(record.rowIndex));
+    }
+});
+
+test("spatial channels reject categorical scales and non-numeric columns", () => {
+    const source = makeSampleSource();
+    assert.throws(() => evaluateExperiment(source, {
+        channels: { x: { column: "category", scale: "categorical" } }
+    }), /Categorical scale is not supported/);
+    assert.throws(() => evaluateExperiment(source, {
+        channels: { y: { column: "category", scale: "linear" } }
+    }), /numeric data is required/);
+    assert.throws(() => evaluateExperiment(source, {
+        channels: { size: { column: "flag", scale: "linear" } }
+    }), /numeric data is required/);
+});
+
+test("color channels accept categorical data only with categorical scale", () => {
+    const source = makeSampleSource();
+    assert.throws(() => evaluateExperiment(source, {
+        channels: { color: { column: "category", scale: "linear" } }
+    }), /requires a categorical scale/);
+    const evaluated = evaluateExperiment(source, {
+        channels: { color: { column: "category", scale: "categorical" } }
+    });
+    assert.equal(evaluated.channelsMeta.color.mode, "categorical");
 });
