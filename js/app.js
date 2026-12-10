@@ -5,7 +5,7 @@ import { renderVisualization } from "./modules/visualization.js";
 import { persistProject, restoreLatest } from "./modules/projects.js";
 import { renderColumnAnalysis } from "./modules/analysis-view.js";
 import { evaluateExperiment } from "./modules/experiment/experiment-engine.js";
-import { renderParticleField } from "./modules/experiment/particle-field.js";
+import { renderParticleField, resetParticleFieldView } from "./modules/experiment/particle-field.js";
 
 const ORBE_VERSION = "0.4.0-beta.1";
 
@@ -427,6 +427,10 @@ function bootORBE() {
     }
 
     $("#runExperiment")?.addEventListener("click", () => runExperiment());
+    $("#resetParticleView")?.addEventListener("click", () => {
+        resetParticleFieldView($("#particleCanvas"));
+        setStatus("PARTICLE FIELD VIEW CENTERED");
+    });
     ["#experimentX", "#experimentY", "#experimentSize", "#experimentColor", "#experimentJitter"].forEach(selector => {
         $(selector)?.addEventListener("change", () => {
             if (state.experimentResult) runExperiment();
