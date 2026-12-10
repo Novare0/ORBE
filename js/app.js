@@ -100,7 +100,14 @@ function bootORBE() {
         $("#inspectorZoom").textContent = `${state.zoom}%`;
         $("#welcomeContent").style.transform = `scale(${state.zoom / 100})`;
     }
-    function closePanel(id) { workspace.show(id, false); }
+    function closePanel(id) {
+        workspace.show(id, false);
+        const toggle = document.querySelector(`[data-toggle="${id}"]`);
+        if (toggle) {
+            toggle.setAttribute("aria-expanded", "false");
+            toggle.textContent = id === "explorerPanel" ? "EXPLORER +" : "INSPECTOR +";
+        }
+    }
     document.querySelectorAll(".panel-close").forEach(button => button.addEventListener("click", () => closePanel(button.dataset.panel)));
 
 
@@ -126,14 +133,16 @@ function bootORBE() {
         if (lastErrorReport) $("#errorDrawer")?.classList?.remove("hidden");
     });
 
-    $("#panelMenuToggle")?.addEventListener("click", () => $("#panelMenu")?.classList?.toggle("open"));
     document.querySelectorAll("[data-toggle]").forEach(button => button.addEventListener("click", () => {
-        workspace.toggle(button.dataset.toggle);
-        $("#panelMenu")?.classList?.remove("open");
+        const panelId = button.dataset.toggle;
+        const panel = document.getElementById(panelId);
+        const willOpen = panel?.classList.contains("hidden");
+        workspace.show(panelId, willOpen);
+        button.setAttribute("aria-expanded", String(Boolean(willOpen)));
+        button.textContent = willOpen
+            ? (panelId === "explorerPanel" ? "EXPLORER −" : "INSPECTOR −")
+            : (panelId === "explorerPanel" ? "EXPLORER +" : "INSPECTOR +");
     }));
-    document.addEventListener("click", event => {
-        if (!event.target.closest("#panelMenu") && !event.target.closest("#panelMenuToggle")) $("#panelMenu")?.classList?.remove("open");
-    });
     $("#resetWorkspace").addEventListener("click", () => {
         workspace.reset(); state.zoom = 100; updateZoom(); setStatus("WORKSPACE RESET");
     });
