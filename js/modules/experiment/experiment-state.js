@@ -48,13 +48,13 @@ export function createSeededRandom(seed = 1337) {
  * - Sensitive to header/row ordering and cell values; does not inspect unnormalized
  *   raw file bytes or external metadata.
  */
-export function computeDatasetFingerprint(sourceOrDataset) {
+export function computeDatasetFingerprint(sourceOrDataset, options = {}) {
     const rawDataset = sourceOrDataset?.dataset ?? sourceOrDataset;
     if (!rawDataset || !Array.isArray(rawDataset.headers) || !Array.isArray(rawDataset.rows)) {
         return null;
     }
 
-    const normalized = normalizeDataset(rawDataset);
+    const normalized = options.normalized === true ? rawDataset : normalizeDataset(rawDataset);
     let h1 = 0x811c9dc5 >>> 0;
     let h2 = 0x01000193 >>> 0;
 
@@ -251,6 +251,19 @@ export function createExperimentSpec(options = {}) {
         throw new Error("Malformed transformations specification: expected an array.");
     }
 
+    const validatedChannels = {
+        x: validateChannelSpec(channels.x, "x"),
+        y: validateChannelSpec(channels.y, "y"),
+        size: validateChannelSpec(channels.size, "size"),
+        color: validateChannelSpec(channels.color, "color"),
+        label: validateLabelSpec(channels.label)
+    };
+    for (const channelName of ["x", "y", "size"]) {
+        if (validatedChannels[channelName]?.scale === "categorical") {
+            throw new Error(`Categorical scale is not supported for the ${channelName.toUpperCase()} channel.`);
+        }
+    }
+
     return {
         specVersion,
         id: typeof opts.id === "string" && opts.id.trim() ? opts.id : `exp-${Date.now().toString(36)}`,
@@ -262,13 +275,7 @@ export function createExperimentSpec(options = {}) {
             ? opts.contentFingerprint
             : null,
         seed: Number.isFinite(Number(opts.seed)) ? Math.floor(Number(opts.seed)) : 42,
-        channels: {
-            x: validateChannelSpec(channels.x, "x"),
-            y: validateChannelSpec(channels.y, "y"),
-            size: validateChannelSpec(channels.size, "size"),
-            color: validateChannelSpec(channels.color, "color"),
-            label: validateLabelSpec(channels.label)
-        },
+        channels: validatedChannels,
         transformations: rawTransforms.map((step, idx) => validateTransformSpec(step, idx)),
         renderLimits: normalizeRenderLimits(opts.renderLimits)
     };
@@ -330,7 +337,7 @@ export function upsertExperimentSpec(state, specInput) {
     return nextState;
 }
 
-export function validateSourceIdentity(source, spec) {
+export function validateSourceIdentity(source, spec, normalizedDataset = null) {
     if (!source || typeof source !== "object") {
         return {
             valid: false,
@@ -360,7 +367,7 @@ export function validateSourceIdentity(source, spec) {
         };
     }
 
-    const actualFingerprint = computeDatasetFingerprint(source);
+    const actualFingerprint = computeDatasetFingerprint(normalizedDataset ?? source, { normalized: normalizedDataset !== null });
     if (spec?.contentFingerprint && actualFingerprint && spec.contentFingerprint !== actualFingerprint) {
         return {
             valid: false,
