@@ -64,17 +64,29 @@
             <div class="canvas-content" id="canvasContent">
                 <div class="drop-overlay" id="dropOverlay"><span class="drop-overlay-icon">◈</span><strong>DROP FILE TO IMPORT</strong><span>CSV, JSON, STRUCTURED TXT OR IMAGES</span></div>
                 <div class="welcome-content" id="welcomeContent">
-                    <div class="welcome-index"><span class="index-line"></span><span>VISUAL INTELLIGENCE SPACE</span></div>
+                    <div class="welcome-index"><span class="index-line"></span><span>VISUAL INTELLIGENCE SPACE / 0.4</span></div>
                     <h1>Explore the<span>structure.</span></h1>
-                    <p class="welcome-description">Discover patterns. Understand relationships. Create something extraordinary.</p>
+                    <p class="welcome-description">ORBE is a visual workspace for understanding data. Import a dataset or image, inspect its structure, discover patterns and turn its variables into visual experiments — without changing the original source.</p>
                     <div class="welcome-actions">
-                        <button class="primary-button" id="newProjectButton">CREATE PROJECT <span>+</span></button>
-                        <button class="secondary-button" id="importButton">IMPORT SOURCE</button>
+                        <button class="primary-button" id="importButton">IMPORT YOUR DATA <span>↗</span></button>
+                        <button class="secondary-button" id="loadSampleButton">TRY THE EXAMPLE</button>
+                        <a class="sample-download-link" href="./examples/orbe-starter-dataset.csv" download>DOWNLOAD CSV ↓</a>
+                        <button class="secondary-button" id="newProjectButton">NEW PROJECT +</button>
                     </div>
+                    <section class="welcome-guide" aria-labelledby="welcomeGuideTitle">
+                        <div class="welcome-guide-heading"><span class="eyebrow">FIRST STEPS / 01—03</span><button class="guide-help-button" id="openTutorialButton" type="button">OPEN MINI TUTORIAL ↗</button></div>
+                        <h2 id="welcomeGuideTitle">From source to discovery.</h2>
+                        <div class="welcome-guide-grid">
+                            <article class="welcome-guide-step"><span class="guide-step-number">01</span><strong>Bring something in</strong><p>Import CSV, JSON, structured TXT or an image. You can also drop a file onto the workspace.</p></article>
+                            <article class="welcome-guide-step"><span class="guide-step-number">02</span><strong>Understand it</strong><p>Discovery summarizes columns, distributions and records. Select a chart mark to inspect its source rows.</p></article>
+                            <article class="welcome-guide-step"><span class="guide-step-number">03</span><strong>Make it visual</strong><p>Open Experiment and map numeric fields to X, Y and size, then use a category to color the Particle Field.</p></article>
+                        </div>
+                        <p class="welcome-guide-note"><span>NOTE</span> ORBE runs in your browser. Your imported source stays unchanged; projects are saved locally on this device.</p>
+                    </section>
                     <div class="welcome-divider"></div>
                     <div class="canvas-metadata">
                         <div><span class="metadata-label">CURRENT STATE</span><span class="metadata-value" id="workspaceState">EMPTY WORKSPACE</span></div>
-                        <div><span class="metadata-label">AVAILABLE INPUTS</span><span class="metadata-value">IMAGE / CSV / JSON / TXT</span></div>
+                        <div><span class="metadata-label">SUPPORTED INPUTS</span><span class="metadata-value">CSV / JSON / TXT / IMAGE</span></div>
                     </div>
                 </div>
                 <section class="data-view hidden" id="dataView" aria-live="polite">
@@ -161,6 +173,19 @@
         <div class="system-status"><span class="status-indicator"></span><span id="systemStatus">SYSTEM READY</span><span class="status-version">ORBE / 0.4.0-BETA.1</span></div>
     </footer>
 </div>
+
+<dialog class="tutorial-dialog" id="tutorialDialog" aria-labelledby="tutorialTitle">
+    <div class="tutorial-dialog-header"><span class="eyebrow">ORBE / QUICK START</span><button type="button" class="tutorial-close" id="closeTutorialButton" aria-label="Close tutorial">×</button></div>
+    <h2 id="tutorialTitle">A small map before you begin.</h2>
+    <p>ORBE turns raw material into something you can inspect and explore. Here is the intended flow:</p>
+    <ol class="tutorial-list">
+        <li><span>01</span><div><strong>Import</strong><p>Choose a CSV, JSON, structured TXT or image. The Explorer keeps your sources in one place.</p></div></li>
+        <li><span>02</span><div><strong>Discover</strong><p>Read the dataset overview, inspect columns and change the chart fields. Click a mark to see the records behind it.</p></div></li>
+        <li><span>03</span><div><strong>Experiment</strong><p>Switch to Experiment. Map two numeric columns to X and Y, choose a size field or category color, then generate the Particle Field.</p></div></li>
+        <li><span>04</span><div><strong>Keep your work</strong><p>Save locally or export an ORBE project file. Composition is not available in this alpha yet.</p></div></li>
+    </ol>
+    <div class="tutorial-dialog-footer"><span>START WITH THE INCLUDED DATASET IF YOU LIKE.</span><button type="button" class="primary-button" id="tutorialTrySampleButton">LOAD EXAMPLE ↗</button></div>
+</dialog>
 
 <div class="panel-menu" id="panelMenu">
     <button data-toggle="explorerPanel">EXPLORER</button>
