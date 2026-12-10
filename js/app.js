@@ -7,7 +7,7 @@ import { renderColumnAnalysis } from "./modules/analysis-view.js";
 import { evaluateExperiment } from "./modules/experiment/experiment-engine.js";
 import { renderParticleField } from "./modules/experiment/particle-field.js";
 
-const ORBE_VERSION = "0.3.1";
+const ORBE_VERSION = "0.4.0-beta.1";
 
 function bootORBE() {
 
