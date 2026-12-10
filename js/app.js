@@ -19,7 +19,8 @@ function bootORBE() {
         zoom: 100,
         sources: [],
         activeSourceId: null,
-        experimentResult: null
+        experimentResult: null,
+        experimentSpec: null
     };
 
     const explorer = $("#explorerPanel");
@@ -338,7 +339,16 @@ function bootORBE() {
             $("#canvasBreadcrumb").textContent = source ? `EXPERIMENT / ${source.name.toUpperCase()}` : "EXPERIMENT";
             if (source?.type === "csv") {
                 populateExperimentControls(source);
-                runExperiment(source);
+                const savedSpec = state.experimentSpec?.sourceId === source.id ? state.experimentSpec : null;
+                if (savedSpec) {
+                    $("#experimentX").value = savedSpec.channels.x?.column ?? "";
+                    $("#experimentY").value = savedSpec.channels.y?.column ?? "";
+                    $("#experimentSize").value = savedSpec.channels.size?.column ?? "";
+                    $("#experimentColor").value = savedSpec.channels.color?.column ?? "";
+                    const jitterStep = savedSpec.transformations.find(step => step.type === "jitter" && step.params.field === "y");
+                    $("#experimentJitter").value = jitterStep ? Number(jitterStep.params.amplitude) * 100 : 0;
+                }
+                runExperiment(source, savedSpec);
             } else {
                 $("#experimentHeading").textContent = "LIVE MAPPING / NO SOURCE";
                 $("#experimentCount").textContent = "0 PARTICLES";
@@ -360,7 +370,7 @@ function bootORBE() {
         }
     }
 
-    function runExperiment(source = state.sources.find(item => item.id === state.activeSourceId)) {
+    function runExperiment(source = state.sources.find(item => item.id === state.activeSourceId), specOverride = null) {
         if (!source || source.type !== "csv") return;
         const xColumn = $("#experimentX").value;
         const yColumn = $("#experimentY").value;
@@ -382,7 +392,7 @@ function bootORBE() {
             };
         };
         const jitter = Math.max(0, Math.min(20, Number($("#experimentJitter").value) || 0));
-        const spec = {
+        const spec = specOverride ?? {
             name: "PARTICLE_FIELD",
             seed: 42,
             channels: {
@@ -397,6 +407,7 @@ function bootORBE() {
         try {
             const result = evaluateExperiment(source, spec);
             state.experimentResult = result;
+            state.experimentSpec = result.spec;
             const canvas = $("#particleCanvas");
             const rendered = renderParticleField(canvas, result);
             $("#experimentHeading").textContent = `LIVE MAPPING / ${xColumn.toUpperCase()} × ${yColumn.toUpperCase()}`;
@@ -408,6 +419,7 @@ function bootORBE() {
             for (const diagnostic of result.diagnostics) notes.push(`${diagnostic.channel.toUpperCase()}: ${diagnostic.observedCount} CATEGORIES (LIMIT ${diagnostic.maxCategories})`);
             $("#experimentDiagnostics").textContent = notes.length ? notes.join(" · ") : "All mapped records evaluated. Source data remains unchanged.";
             setStatus(`EXPERIMENT GENERATED · ${result.renderedCount} ELEMENTS`);
+            scheduleAutosave();
         } catch (error) {
             reportError("RUNNING EXPERIMENT", error);
             $("#experimentDiagnostics").textContent = error.message;
@@ -539,7 +551,7 @@ function bootORBE() {
     }
 
     function createNewProject() {
-        state.sources = []; state.activeSourceId = null;
+        state.sources = []; state.activeSourceId = null; state.experimentResult = null; state.experimentSpec = null;
         clearColumnAnalysis();
         state.projectId = crypto.randomUUID();
         setProjectName(`UNTITLED_${String(Date.now()).slice(-3)}`);
@@ -582,6 +594,7 @@ function bootORBE() {
             format: "ORBE_PROJECT", version: 1,
             id: state.projectId, name: state.projectName, updatedAt: Date.now(),
             mode: state.activeMode, activeSourceId: state.activeSourceId,
+            experimentSpec: state.experimentSpec,
             layout: workspace.getLayout(),
             sources: state.sources.map(source => ({
                 id: source.id, name: source.name, type: source.type,
@@ -603,6 +616,7 @@ function bootORBE() {
             state.projectId = saved.id;
             setProjectName(saved.name);
             state.activeMode = saved.mode ?? "discovery";
+            state.experimentSpec = saved.experimentSpec ?? null;
             document.querySelectorAll(".context-tab").forEach(button => {
                 button.classList.toggle("active", button.dataset.mode === state.activeMode);
             });
