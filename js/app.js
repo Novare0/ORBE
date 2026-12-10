@@ -413,11 +413,24 @@ function bootORBE() {
             $("#experimentHeading").textContent = `LIVE MAPPING / ${xColumn.toUpperCase()} × ${yColumn.toUpperCase()}`;
             $("#experimentCount").textContent = `${rendered.rendered.toLocaleString("es")} / ${result.evaluatedCount.toLocaleString("es")} PARTICLES`;
             const notes = [];
-            if (result.missingCount) notes.push(`${result.missingCount} ROWS WITH MISSING VALUES`);
-            if (result.invalidCount) notes.push(`${result.invalidCount} ROWS WITH INVALID VALUES`);
-            if (result.truncated) notes.push(`RENDER LIMIT: ${result.renderedCount} OF ${result.evaluatedCount}`);
-            for (const diagnostic of result.diagnostics) notes.push(`${diagnostic.channel.toUpperCase()}: ${diagnostic.observedCount} CATEGORIES (LIMIT ${diagnostic.maxCategories})`);
-            $("#experimentDiagnostics").textContent = notes.length ? notes.join(" · ") : "All mapped records evaluated. Source data remains unchanged.";
+            if (result.missingCount) notes.push(`${result.missingCount.toLocaleString("es")} ROWS WITH MISSING VALUES`);
+            if (result.invalidCount) notes.push(`${result.invalidCount.toLocaleString("es")} ROWS WITH INVALID VALUES`);
+            if (result.truncated) notes.push(`RENDER LIMIT: ${result.renderedCount.toLocaleString("es")} OF ${result.evaluatedCount.toLocaleString("es")}`);
+
+            const channelLabels = { x: "X", y: "Y", size: "SIZE", color: "COLOR" };
+            for (const [channel, detail] of Object.entries(result.channelDiagnostics ?? {})) {
+                if (!detail.column) continue;
+                const issues = [];
+                if (detail.invalid) issues.push(`${detail.invalid.toLocaleString("es")} INVALID`);
+                if (detail.missing) issues.push(`${detail.missing.toLocaleString("es")} MISSING`);
+                if (issues.length) notes.push(`${channelLabels[channel]} · ${detail.column}: ${issues.join(", ")}`);
+            }
+            for (const diagnostic of result.diagnostics) {
+                notes.push(`${diagnostic.channel.toUpperCase()}: ${diagnostic.observedCount.toLocaleString("es")} DISTINCT CATEGORIES · HIGH-CARDINALITY THRESHOLD ${diagnostic.maxCategories} (NO MERGING)`);
+            }
+            $("#experimentDiagnostics").textContent = notes.length
+                ? notes.join(" · ")
+                : "All mapped records valid. Source data remains unchanged.";
             setStatus(`EXPERIMENT GENERATED · ${result.renderedCount} ELEMENTS`);
             scheduleAutosave();
         } catch (error) {
