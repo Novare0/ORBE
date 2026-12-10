@@ -46,7 +46,7 @@ button:disabled { opacity: .35; cursor: not-allowed; }
     .topbar-actions { gap: 6px; }
     .topbar-actions #resetWorkspace,
     .topbar-actions #saveProjectButton { display: none; }
-    .topbar-actions #panelMenuToggle { display: inline-flex; padding: 9px 8px; font-size: 9px; }
+    .topbar-actions .panel-toggle-button { display: inline-flex; padding: 9px 7px; font-size: 8px; }
     .export-button { padding: 9px 10px; font-size: 9px; }
     .workspace { position: relative; isolation: isolate; }
     .panel {
