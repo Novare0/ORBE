@@ -94,34 +94,29 @@ export function evaluateExperiment(source, specInput = {}) {
         sizeArray[i] = typeof el.size === "number" && Number.isFinite(el.size) ? el.size : NaN;
     }
 
-    // Diagnostics cover every evaluated row, independently of the render cap.
-    // Unmapped channels are intentionally excluded: an unused channel is not missing data.
+    // Diagnostics cover every evaluated row after transformations, independently
+    // of the render cap. Unmapped channels are not treated as missing data.
     const channelDiagnostics = {};
-    const rowsWithMissing = new Uint8Array(transformedRecords.length);
-    const rowsWithInvalid = new Uint8Array(transformedRecords.length);
+    let missingCount = 0;
+    let invalidCount = 0;
 
-    for (const [channelName, meta] of Object.entries({
-        x: xMapped,
-        y: yMapped,
-        size: sizeMapped,
-        color: colorMapped
-    })) {
+    for (const channelName of ["x", "y", "size", "color"]) {
         const counts = { valid: 0, missing: 0, invalid: 0, unmapped: 0, constant: 0 };
-        for (let rowIndex = 0; rowIndex < transformedRecords.length; rowIndex++) {
-            const status = meta.status?.[rowIndex] ?? "unmapped";
+        for (const record of transformedRecords) {
+            const status = record.status?.[channelName] ?? "unmapped";
             if (Object.hasOwn(counts, status)) counts[status]++;
-            if (status === "missing") rowsWithMissing[rowIndex] = 1;
-            if (status === "invalid") rowsWithInvalid[rowIndex] = 1;
         }
         channelDiagnostics[channelName] = {
-            column: meta.column ?? null,
-            mode: meta.mode ?? "unmapped",
+            column: spec.channels[channelName]?.column ?? null,
             ...counts
         };
     }
 
-    const missingCount = rowsWithMissing.reduce((sum, value) => sum + value, 0);
-    const invalidCount = rowsWithInvalid.reduce((sum, value) => sum + value, 0);
+    for (const record of transformedRecords) {
+        const statuses = Object.values(record.status ?? {});
+        if (statuses.includes("missing")) missingCount++;
+        if (statuses.includes("invalid")) invalidCount++;
+    }
 
     const diagnostics = [];
     for (const [channelName, meta] of Object.entries({
