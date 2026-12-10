@@ -309,3 +309,63 @@ tr:hover td { background: #ffffff08; }
 .experiment-legend-empty { color: #8D849A; font: 9px/1.6 var(--font-mono); }
 .experiment-color-footnote { margin-top: 11px; color: #81778F; font: 8px/1.65 var(--font-mono); }
 @media (max-width: 520px) { .experiment-color-guide { padding: 12px; } .experiment-color-warning { grid-template-columns: 1fr; gap: 5px; } .experiment-color-legend-item { min-width: 100%; } }
+
+
+/* Alpha onboarding — editorial introduction and first-run guidance */
+.welcome-content { width: min(100%, 760px); padding: clamp(18px, 3vw, 34px); animation: welcome-enter 650ms cubic-bezier(.2,.75,.25,1) both; }
+.welcome-content h1 { letter-spacing: -.055em; }
+.welcome-description { max-width: 650px; font-size: 13px; line-height: 1.9; }
+.welcome-guide { margin-top: 34px; padding: 20px; border: 1px solid var(--color-border-active); background: linear-gradient(135deg, rgba(189,147,249,.075), rgba(139,233,253,.025) 58%, rgba(255,121,198,.025)); }
+.welcome-guide-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.welcome-guide h2 { margin-top: 13px; color: var(--color-text); font: 600 clamp(19px, 2.5vw, 26px) var(--font-display); letter-spacing: -.035em; }
+.guide-help-button { color: var(--color-cyan); font: 8px var(--font-mono); letter-spacing: .04em; }
+.guide-help-button:hover { color: var(--color-violet); }
+.welcome-guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 9px; margin-top: 18px; }
+.welcome-guide-step { min-width: 0; padding: 13px; border: 1px solid rgba(255,255,255,.08); background: rgba(18,17,22,.55); transition: transform 220ms ease, border-color 220ms ease, background 220ms ease; }
+.welcome-guide-step:hover { transform: translateY(-4px); border-color: var(--color-violet-muted); background: rgba(189,147,249,.07); }
+.guide-step-number { display: block; margin-bottom: 16px; color: var(--color-cyan); font: 9px var(--font-mono); }
+.welcome-guide-step strong { display: block; color: var(--color-text); font: 600 12px var(--font-display); }
+.welcome-guide-step p { margin-top: 8px; color: var(--color-text-secondary); font-size: 10px; line-height: 1.75; }
+.welcome-guide-note { margin-top: 15px; color: var(--color-text-muted); font: 9px/1.7 var(--font-mono); }
+.welcome-guide-note span { margin-right: 8px; color: var(--color-yellow); }
+.tutorial-dialog { width: min(620px, calc(100vw - 30px)); max-height: min(86vh, 760px); margin: auto; padding: clamp(20px, 4vw, 34px); overflow: auto; border: 1px solid var(--color-violet-muted); background: #17151E; color: var(--color-text); box-shadow: 0 24px 90px #000B; }
+.tutorial-dialog::backdrop { background: rgba(7,6,10,.78); backdrop-filter: blur(7px); }
+.tutorial-dialog[open] { animation: dialog-enter 240ms ease-out both; }
+.tutorial-dialog-header { display: flex; align-items: center; justify-content: space-between; }
+.tutorial-close { color: var(--color-text-muted); font-size: 25px; }
+.tutorial-close:hover { color: var(--color-pink); }
+.tutorial-dialog h2 { margin-top: 20px; font: 600 clamp(25px, 4vw, 34px) var(--font-display); letter-spacing: -.04em; }
+.tutorial-dialog > p { margin-top: 10px; color: var(--color-text-secondary); font-size: 11px; line-height: 1.8; }
+.tutorial-list { display: grid; gap: 0; margin-top: 20px; list-style: none; }
+.tutorial-list li { display: grid; grid-template-columns: 38px 1fr; gap: 10px; padding: 13px 0; border-top: 1px solid var(--color-border); }
+.tutorial-list li > span { color: var(--color-cyan); font: 10px var(--font-mono); }
+.tutorial-list strong { font: 600 12px var(--font-display); }
+.tutorial-list p { margin-top: 5px; color: var(--color-text-secondary); font-size: 10px; line-height: 1.7; }
+.tutorial-dialog-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--color-border); }
+.tutorial-dialog-footer > span { color: var(--color-text-muted); font: 8px/1.6 var(--font-mono); }
+@keyframes welcome-enter { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes dialog-enter { from { opacity: 0; transform: translateY(9px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* Motion pass — subtle feedback across the workspace */
+.topbar, .contextbar { animation: chrome-enter 420ms ease-out both; }
+.explorer { animation: panel-enter 520ms 60ms ease-out both; }
+.inspector { animation: panel-enter 520ms 110ms ease-out both; }
+.canvas-toolbar { animation: chrome-enter 420ms 100ms ease-out both; }
+.panel, .canvas-area, .data-view, .experiment-view { transition: opacity 180ms ease, background-color 220ms ease; }
+.primary-button, .secondary-button, .export-button, .top-button, .context-tab, .file-item, .workspace-option, .canvas-controls button { transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease; }
+.primary-button:hover, .export-button:hover { transform: translateY(-2px); box-shadow: 0 7px 22px rgba(189,147,249,.16); }
+.secondary-button:hover { transform: translateY(-1px); }
+.file-item:hover, .workspace-option:hover { transform: translateX(2px); }
+.context-tab:hover { color: var(--color-text); }
+.stat-card { animation: card-enter 420ms both; }
+.stat-card:nth-child(2) { animation-delay: 45ms; }
+.stat-card:nth-child(3) { animation-delay: 90ms; }
+.stat-card:nth-child(4) { animation-delay: 135ms; }
+.chart-panel, .table-panel, .experiment-canvas-panel, .experiment-color-guide { animation: card-enter 480ms ease-out both; }
+@keyframes chrome-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes panel-enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes card-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 700px) { .welcome-guide-grid { grid-template-columns: 1fr; } .welcome-guide-step { display: grid; grid-template-columns: 28px 1fr; column-gap: 9px; } .guide-step-number { grid-row: span 2; margin: 0; } .welcome-guide-step p { grid-column: 2; } .tutorial-dialog-footer { align-items: flex-start; flex-direction: column; } }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
