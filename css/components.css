@@ -253,3 +253,17 @@ tr:hover td { background: #ffffff08; }
 .system-status.has-error .status-indicator {
     background: var(--color-pink);
 }
+
+
+/* Experiment 0.4.0 beta — Live Mapping / Particle Field */
+.experiment-view { width: 100%; max-width: 1400px; margin: 0 auto; padding-bottom: 52px; }
+.experiment-beta-tag { align-self: flex-start; padding: 6px 8px; border: 1px solid var(--color-violet-muted); color: var(--color-violet); font: 9px var(--font-mono); letter-spacing: .08em; }
+.experiment-controls { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 10px; padding: 14px; margin: 18px 0 12px; border: 1px solid var(--color-border); background: var(--color-surface); }
+.experiment-controls label { display: flex; flex-direction: column; gap: 7px; min-width: 0; color: var(--color-text-muted); font: 8px var(--font-mono); letter-spacing: .06em; }
+.experiment-controls select, .experiment-controls input { width: 100%; min-width: 0; padding: 9px 8px; border: 1px solid var(--color-border-active); border-radius: 0; background: var(--color-elevated); color: var(--color-text); font: 10px var(--font-mono); }
+.experiment-controls .primary-button { align-self: end; min-height: 34px; }
+.experiment-canvas-panel { padding: 14px; border: 1px solid var(--color-border); background: var(--color-surface); }
+#particleCanvas { display: block; width: 100%; height: min(58vh, 560px); min-height: 300px; background: var(--color-void); }
+.experiment-diagnostics { margin-top: 10px; padding: 11px 13px; border-left: 2px solid var(--color-violet-muted); background: var(--color-surface); color: var(--color-text-secondary); font: 9px/1.7 var(--font-mono); overflow-wrap: anywhere; }
+@media (max-width: 850px) { .experiment-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .experiment-controls { grid-template-columns: 1fr; } #particleCanvas { min-height: 250px; } }
