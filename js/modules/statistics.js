@@ -154,7 +154,7 @@ function quantile(sortedValues, probability) {
     return sortedValues[lower] + (sortedValues[upper] - sortedValues[lower]) * fraction;
 }
 
-function normalizeCategoryKey(value) {
+export function normalizeCategoryKey(value) {
     return value.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
 }
 
