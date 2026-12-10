@@ -305,3 +305,57 @@ test("color channels accept categorical data only with categorical scale", () =>
     });
     assert.equal(evaluated.channelsMeta.color.mode, "categorical");
 });
+
+
+test("reports missing and invalid values per mapped channel across the full evaluated dataset", () => {
+    const source = makeSampleSource();
+    const evaluated = evaluateExperiment(source, {
+        channels: {
+            x: { column: "amount", interpretation: "numeric", scale: "linear" },
+            y: { column: "amount", interpretation: "numeric", scale: "linear" },
+            color: { column: "category", scale: "categorical" }
+        },
+        renderLimits: { maxElements: 2, maxCategories: 2 }
+    });
+
+    assert.equal(evaluated.renderedCount, 2);
+    assert.equal(evaluated.evaluatedCount, 5);
+    assert.equal(evaluated.missingCount, 1);
+    assert.equal(evaluated.invalidCount, 1);
+    assert.deepEqual(
+        {
+            valid: evaluated.channelDiagnostics.x.valid,
+            missing: evaluated.channelDiagnostics.x.missing,
+            invalid: evaluated.channelDiagnostics.x.invalid
+        },
+        { valid: 3, missing: 1, invalid: 1 }
+    );
+    assert.equal(evaluated.channelDiagnostics.color.valid, 5);
+    assert.equal(evaluated.channelDiagnostics.size.unmapped, 5);
+});
+
+test("categorical mapping handles high-cardinality datasets with indexed lookups", () => {
+    const rows = Array.from({ length: 3000 }, (_, index) => ({
+        amount: String(index),
+        category: `category-${String(index).padStart(4, "0")}`
+    }));
+    const source = {
+        id: "src-high-cardinality",
+        name: "high-cardinality.csv",
+        type: "csv",
+        dataset: { headers: ["amount", "category"], delimiter: ",", rows }
+    };
+    const evaluated = evaluateExperiment(source, {
+        channels: {
+            x: { column: "amount", scale: "linear", range: [0, 1] },
+            color: { column: "category", scale: "categorical" }
+        },
+        renderLimits: { maxElements: 100, maxCategories: 64 }
+    });
+
+    assert.equal(evaluated.channelsMeta.color.categories.length, 3000);
+    assert.equal(evaluated.channelsMeta.color.categoryLimitExceeded, true);
+    assert.equal(new Set(Array.from(evaluated.channelsMeta.color.numericValues)).size, 3000);
+    assert.equal(evaluated.renderedCount, 100);
+    assert.equal(evaluated.evaluatedCount, 3000);
+});

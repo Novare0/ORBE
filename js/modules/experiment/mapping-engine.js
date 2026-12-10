@@ -331,6 +331,12 @@ export function mapChannel(channelSpec, normalizedDataset, schemaMap, seed = 42,
             ? channelSpec.palette
             : DEFAULT_CATEGORICAL_PALETTE;
 
+        // Build the lookup once. Searching the full category list for every row
+        // becomes quadratic for high-cardinality datasets (e.g. 100k rows).
+        const categoryIndexByKey = new Map(
+            extracted.uniqueCategories.map((item, index) => [item.key, index])
+        );
+
         for (let i = 0; i < count; i++) {
             if (extracted.missingMask[i]) {
                 status[i] = "missing";
@@ -341,10 +347,8 @@ export function mapChannel(channelSpec, normalizedDataset, schemaMap, seed = 42,
             } else {
                 status[i] = "valid";
                 const key = extracted.categoryKeys[i];
-                const mappedColor = colorForCategory(key, palette);
-                resultValues[i] = mappedColor;
-                const idx = extracted.uniqueCategories.findIndex(item => item.key === key);
-                numericValues[i] = idx >= 0 ? idx : 0;
+                resultValues[i] = colorForCategory(key, palette);
+                numericValues[i] = categoryIndexByKey.get(key) ?? 0;
             }
         }
 

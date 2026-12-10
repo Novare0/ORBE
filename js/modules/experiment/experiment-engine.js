@@ -94,9 +94,24 @@ export function evaluateExperiment(source, specInput = {}) {
         sizeArray[i] = typeof el.size === "number" && Number.isFinite(el.size) ? el.size : NaN;
     }
 
-    // Diagnostics describe the complete evaluated result, not only the rendered sample.
+    // Diagnostics cover every evaluated row after transformations, independently
+    // of the render cap. Unmapped channels are not treated as missing data.
+    const channelDiagnostics = {};
     let missingCount = 0;
     let invalidCount = 0;
+
+    for (const channelName of ["x", "y", "size", "color"]) {
+        const counts = { valid: 0, missing: 0, invalid: 0, unmapped: 0, constant: 0 };
+        for (const record of transformedRecords) {
+            const status = record.status?.[channelName] ?? "unmapped";
+            if (Object.hasOwn(counts, status)) counts[status]++;
+        }
+        channelDiagnostics[channelName] = {
+            column: spec.channels[channelName]?.column ?? null,
+            ...counts
+        };
+    }
+
     for (const record of transformedRecords) {
         const statuses = Object.values(record.status ?? {});
         if (statuses.includes("missing")) missingCount++;
@@ -132,6 +147,7 @@ export function evaluateExperiment(source, specInput = {}) {
         diagnostics,
         missingCount,
         invalidCount,
+        channelDiagnostics,
         appliedTransformations: appliedLog,
         channelsMeta: {
             x: xMapped,
