@@ -369,3 +369,6 @@ tr:hover td { background: #ffffff08; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.sample-download-link { display: inline-flex; align-items: center; padding: 12px 5px; color: var(--color-cyan); font: 8px var(--font-mono); letter-spacing: .04em; text-decoration: none; transition: color 180ms ease, transform 180ms ease; }
+.sample-download-link:hover { color: var(--color-violet); transform: translateY(-1px); }
