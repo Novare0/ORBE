@@ -178,6 +178,7 @@ test("enforces explicit renderLimits and validates source identity including cha
     const state = upsertExperimentSpec(createExperimentState(), limited.spec);
     const restored = deserializeExperimentState(serializeExperimentState(state));
     const active = restored.experiments[0];
+    assert.equal(active.channels.y.interpretation, "numeric");
 
     assert.equal(validateSourceIdentity(source, active).valid, true);
 
