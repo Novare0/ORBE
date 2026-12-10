@@ -313,6 +313,9 @@ export function mapChannel(channelSpec, normalizedDataset, schemaMap, seed = 42,
     }
 
     const scale = channelSpec.scale ?? "linear";
+    if (channelName === "color" && fieldMeta.type !== "numeric" && scale !== "categorical") {
+        throw new Error(`Column "${channelSpec.column}" (${fieldMeta.type}) requires a categorical scale for the COLOR channel.`);
+    }
     const range = Array.isArray(channelSpec.range) && channelSpec.range.length === 2
         ? [Number(channelSpec.range[0]), Number(channelSpec.range[1])]
         : [0, 1];
