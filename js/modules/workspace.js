@@ -8,7 +8,10 @@ export function initWorkspace({ explorer, inspector, handles, onChange }) {
         explorer: clamp(saved.explorer ?? 245, 180, 420),
         inspector: clamp(saved.inspector ?? 275, 180, 420)
     };
-    let visibility = { explorer: saved.explorerVisible !== false, inspector: saved.inspectorVisible !== false };
+    const mobileViewport = window.matchMedia("(max-width: 700px)").matches;
+    let visibility = mobileViewport
+        ? { explorer: false, inspector: false }
+        : { explorer: saved.explorerVisible !== false, inspector: saved.inspectorVisible !== false };
 
     function apply() {
         if (explorer) explorer.style.width = `${widths.explorer}px`;
@@ -22,7 +25,8 @@ export function initWorkspace({ explorer, inspector, handles, onChange }) {
     }
     function persist() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            ...widths, explorerVisible: visibility.explorer, inspectorVisible: visibility.inspector
+            ...widths, explorerVisible: mobileViewport ? saved.explorerVisible !== false : visibility.explorer,
+            inspectorVisible: mobileViewport ? saved.inspectorVisible !== false : visibility.inspector
         }));
     }
     function startResize(event, side, handle) {
