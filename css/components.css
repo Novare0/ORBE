@@ -74,10 +74,6 @@ button:disabled { cursor: not-allowed; }
 .context-tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--color-violet); }
 .system-status { display: flex; align-items: center; gap: 8px; color: var(--color-text-secondary); font-size: 8px; }
 .status-version { margin-left: 10px; color: var(--color-text-muted); }
-.panel-menu { position: fixed; z-index: 10; top: 67px; right: 16px; display: none; flex-direction: column; min-width: 140px; background: var(--color-elevated); border: 1px solid var(--color-border-active); box-shadow: 0 8px 24px #0006; }
-.panel-menu.open { display: flex; }
-.panel-menu button { padding: 12px; text-align: left; color: var(--color-text-secondary); font: 9px var(--font-mono); }
-.panel-menu button:hover { background: var(--color-surface); color: var(--color-violet); }
 .hidden { display: none !important; }
 
 /* Dataset analysis and visualization */
