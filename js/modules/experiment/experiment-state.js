@@ -107,6 +107,10 @@ export function validateChannelSpec(channel, channelName = "channel") {
     }
 
     const scale = channel.scale ?? "linear";
+    const interpretation = channel.interpretation ?? null;
+    if (interpretation !== null && interpretation !== "numeric") {
+        throw new Error(`Unsupported interpretation "${String(interpretation)}" for ${channelName} channel.`);
+    }
     if (typeof scale !== "string" || !SUPPORTED_SCALES.includes(scale)) {
         throw new Error(`Unsupported scale "${String(scale)}" for ${channelName} channel.`);
     }
@@ -145,6 +149,7 @@ export function validateChannelSpec(channel, channelName = "channel") {
     return {
         column: channel.column ?? null,
         scale,
+        interpretation,
         domain: Array.isArray(channel.domain) ? [Number(channel.domain[0]), Number(channel.domain[1])] : null,
         range: Array.isArray(channel.range) ? [Number(channel.range[0]), Number(channel.range[1])] : null,
         palette: Array.isArray(channel.palette) ? [...channel.palette] : null,
@@ -473,6 +478,7 @@ function migrateLegacyOrInvalidSpec(item) {
                 migratedChannels[key] = {
                     column: typeof ch.column === "string" && ch.column.trim() ? ch.column : null,
                     scale: safeScale,
+                    interpretation: ch.interpretation === "numeric" ? "numeric" : null,
                     range: candidateRange,
                     palette: Array.isArray(ch.palette) && ch.palette.length > 0 ? [...ch.palette] : null,
                     fallback: ch.fallback ?? null
@@ -502,6 +508,7 @@ function cloneChannelSpec(channel) {
     return {
         column: channel.column ?? null,
         scale: channel.scale ?? "linear",
+        interpretation: channel.interpretation ?? null,
         domain: Array.isArray(channel.domain) ? [...channel.domain] : null,
         range: Array.isArray(channel.range) ? [...channel.range] : null,
         palette: Array.isArray(channel.palette) ? [...channel.palette] : null,
