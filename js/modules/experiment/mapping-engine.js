@@ -308,12 +308,13 @@ export function mapChannel(channelSpec, normalizedDataset, schemaMap, seed = 42,
     }
 
     const channelName = options.channelName ?? null;
-    if (["x", "y", "size"].includes(channelName) && fieldMeta.type !== "numeric") {
+    const isNumeric = fieldMeta.type === "numeric" || channelSpec.interpretation === "numeric";
+    if (["x", "y", "size"].includes(channelName) && !isNumeric) {
         throw new Error(`Column "${channelSpec.column}" (${fieldMeta.type}) cannot be mapped to the ${channelName.toUpperCase()} channel: numeric data is required.`);
     }
 
     const scale = channelSpec.scale ?? "linear";
-    if (channelName === "color" && fieldMeta.type !== "numeric" && scale !== "categorical") {
+    if (channelName === "color" && !isNumeric && scale !== "categorical") {
         throw new Error(`Column "${channelSpec.column}" (${fieldMeta.type}) requires a categorical scale for the COLOR channel.`);
     }
     const range = Array.isArray(channelSpec.range) && channelSpec.range.length === 2
