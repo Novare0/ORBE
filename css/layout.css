@@ -62,7 +62,6 @@ button:disabled { opacity: .35; cursor: not-allowed; }
     .explorer { left: 0; border-right: 1px solid var(--color-violet-muted); }
     .inspector { right: 0; border-left: 1px solid var(--color-violet-muted); }
     .resize-handle { display: none !important; }
-    .panel-menu { top: 60px; right: 8px; z-index: 45; }
     .canvas-area { width: 100%; min-width: 0; }
     .canvas-toolbar { height: 39px; padding: 0 10px; }
     .canvas-breadcrumb { gap: 6px; font-size: 8px; }
