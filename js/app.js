@@ -165,6 +165,32 @@ function bootORBE() {
     }
 
     $("#importButton")?.addEventListener("click", openFileDialog);
+
+    async function loadSampleDataset() {
+        try {
+            setStatus("LOADING · ORBE SAMPLE DATA...");
+            const response = await fetch("./examples/orbe-starter-dataset.csv");
+            if (!response.ok) throw new Error("The sample dataset could not be loaded.");
+            const sampleText = await response.text();
+            const sampleFile = new File([sampleText], "orbe-starter-dataset.csv", { type: "text/csv" });
+            await processImportedFiles([sampleFile]);
+            setStatus("EXAMPLE READY · EXPLORE THE DATASET");
+        } catch (error) {
+            reportError("LOADING SAMPLE DATASET", error);
+        }
+    }
+
+    document.addEventListener("click", event => {
+        if (event.target.closest("#loadSampleButton") || event.target.closest("#tutorialTrySampleButton")) {
+            $("#tutorialDialog")?.close();
+            loadSampleDataset();
+        }
+        if (event.target.closest("#openTutorialButton")) $("#tutorialDialog")?.showModal();
+        if (event.target.closest("#closeTutorialButton")) $("#tutorialDialog")?.close();
+    });
+    $("#tutorialDialog")?.addEventListener("click", event => {
+        if (event.target === $("#tutorialDialog")) $("#tutorialDialog").close();
+    });
     $("#addSource")?.addEventListener("click", openFileDialog);
     $("#sourceList")?.addEventListener("click", event => {
         if (event.target.closest(".file-item")) return;
