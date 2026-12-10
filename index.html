@@ -102,6 +102,25 @@
                         <div class="table-scroll"><table id="dataTable"></table></div>
                     </div>
                 </section>
+                <section class="experiment-view hidden" id="experimentView" aria-live="polite">
+                    <header class="data-view-header">
+                        <div><span class="eyebrow">EXPERIMENT / DATA AS MATERIAL</span><h2>Particle Field</h2><p>Map dataset variables to a live visual structure.</p></div>
+                        <span class="experiment-beta-tag">BETA · 0.4.0</span>
+                    </header>
+                    <div class="experiment-controls">
+                        <label>X POSITION <select id="experimentX"></select></label>
+                        <label>Y POSITION <select id="experimentY"></select></label>
+                        <label>PARTICLE SIZE <select id="experimentSize"></select></label>
+                        <label>COLOR <select id="experimentColor"></select></label>
+                        <label>JITTER <input id="experimentJitter" type="number" min="0" max="20" step="0.1" value="0"></label>
+                        <button class="primary-button" id="runExperiment">GENERATE FIELD ↗</button>
+                    </div>
+                    <div class="experiment-canvas-panel">
+                        <div class="chart-heading"><span id="experimentHeading">LIVE MAPPING / WAITING FOR SOURCE</span><span id="experimentCount" class="chart-hint">0 PARTICLES</span></div>
+                        <canvas id="particleCanvas" aria-label="Particle Field visualization"></canvas>
+                    </div>
+                    <div class="experiment-diagnostics" id="experimentDiagnostics">Import a tabular source to begin experimenting.</div>
+                </section>
                 <div class="canvas-coordinates"><span id="coordinateX">X: 0000</span><span id="coordinateY">Y: 0000</span></div>
             </div>
         </section>
