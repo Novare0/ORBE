@@ -40,12 +40,13 @@ test("extracts numeric and categorical columns while preserving missing and inva
     const source = makeSampleSource();
     const evaluated = evaluateExperiment(source, {
         channels: {
-            x: { column: "amount", scale: "linear", range: [0, 100] },
+            x: { column: "amount", interpretation: "numeric", scale: "linear", range: [0, 100] },
             color: { column: "category", scale: "categorical" }
         }
     });
 
     const numCol = evaluated.channelsMeta.x;
+    assert.equal(numCol.declaredType, "categorical");
     assert.equal(numCol.validCount, 3);
     assert.equal(numCol.missingCount, 1);
     assert.equal(numCol.invalidCount, 1);
@@ -65,7 +66,7 @@ test("deterministic normalization, category colors, and label-only enforcement",
         sourceId: source.id,
         seed: 99,
         channels: {
-            x: { column: "amount", scale: "linear", range: [10, 50] },
+            x: { column: "amount", interpretation: "numeric", scale: "linear", range: [10, 50] },
             color: { column: "category", scale: "categorical" },
             label: { columns: ["id", "notes"] }
         }
@@ -89,6 +90,10 @@ test("deterministic normalization, category colors, and label-only enforcement",
             channels: { x: { column: "notes", scale: "linear" } }
         });
     }, /label-only/);
+
+    assert.throws(() => {
+        createExperimentSpec({ channels: { x: { column: "amount", interpretation: "automatic" } } });
+    }, /Unsupported interpretation/);
 });
 
 test("preserves sourceId and rowIndex, keeps record.channels synchronized, and does not mutate input", () => {
@@ -98,9 +103,9 @@ test("preserves sourceId and rowIndex, keeps record.channels synchronized, and d
     const evaluated = evaluateExperiment(source, {
         seed: 7,
         channels: {
-            x: { column: "amount", scale: "linear", range: [0, 50] },
-            y: { column: "amount", scale: "linear", range: [0, 10] },
-            size: { column: "amount", scale: "linear", range: [2, 8] },
+            x: { column: "amount", interpretation: "numeric", scale: "linear", range: [0, 50] },
+            y: { column: "amount", interpretation: "numeric", scale: "linear", range: [0, 10] },
+            size: { column: "amount", interpretation: "numeric", scale: "linear", range: [2, 8] },
             color: { column: "category", scale: "categorical" }
         },
         transformations: [
@@ -160,7 +165,7 @@ test("maxCategories returns explicit diagnostic without merging into other", () 
 test("enforces explicit renderLimits and validates source identity including changed content with same ID and rowCount", () => {
     const source = makeSampleSource();
     const limited = evaluateExperiment(source, {
-        channels: { y: { column: "amount", scale: "linear" } },
+        channels: { y: { column: "amount", interpretation: "numeric", scale: "linear" } },
         renderLimits: { maxElements: 2, maxCategories: 10 }
     });
     assert.equal(limited.renderedCount, 2);
@@ -212,7 +217,7 @@ test("rejects invalid specs, unsupported transformations, bad ranges, bad scales
 
     assert.throws(() => {
         evaluateExperiment(source, {
-            channels: { x: { column: "amount", scale: "linear", range: [100, 10] } }
+            channels: { x: { column: "amount", interpretation: "numeric", scale: "linear", range: [100, 10] } }
         });
     }, /Invalid range/);
 
