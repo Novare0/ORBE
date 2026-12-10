@@ -9,9 +9,11 @@ export function initWorkspace({ explorer, inspector, handles, onChange }) {
         inspector: clamp(saved.inspector ?? 275, 180, 420)
     };
     const mobileViewport = window.matchMedia("(max-width: 700px)").matches;
-    let visibility = mobileViewport
-        ? { explorer: false, inspector: false }
-        : { explorer: saved.explorerVisible !== false, inspector: saved.inspectorVisible !== false };
+    const hasExplicitPanelPreferences = saved.panelVisibilityConfigured === true;
+    let visibility = {
+        explorer: hasExplicitPanelPreferences ? saved.explorerVisible === true : false,
+        inspector: hasExplicitPanelPreferences ? saved.inspectorVisible === true : false
+    };
 
     function apply() {
         if (explorer) explorer.style.width = `${widths.explorer}px`;
@@ -25,8 +27,10 @@ export function initWorkspace({ explorer, inspector, handles, onChange }) {
     }
     function persist() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            ...widths, explorerVisible: mobileViewport ? saved.explorerVisible !== false : visibility.explorer,
-            inspectorVisible: mobileViewport ? saved.inspectorVisible !== false : visibility.inspector
+            ...widths,
+            explorerVisible: visibility.explorer,
+            inspectorVisible: visibility.inspector,
+            panelVisibilityConfigured: true
         }));
     }
     function startResize(event, side, handle) {
@@ -70,7 +74,7 @@ export function initWorkspace({ explorer, inspector, handles, onChange }) {
             const side = id === "explorerPanel" ? "explorer" : "inspector";
             visibility[side] = value; apply();
         },
-        reset() { widths = { explorer: 245, inspector: 275 }; visibility = { explorer: true, inspector: true }; apply(); },
+        reset() { widths = { explorer: 245, inspector: 275 }; visibility = { explorer: false, inspector: false }; apply(); },
         getLayout() { return { ...widths, ...{ explorerVisible: visibility.explorer, inspectorVisible: visibility.inspector } }; }
     };
 }
