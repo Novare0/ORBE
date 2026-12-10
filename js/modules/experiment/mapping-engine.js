@@ -1,5 +1,6 @@
 import { parseBooleanValue, parseDateTimeValue, parseNumericValue } from "../column-classifier.js";
 import { createSeededRandom, DEFAULT_RENDER_LIMITS } from "./experiment-state.js";
+import { normalizeCategoryKey } from "../statistics.js";
 
 export const DEFAULT_CATEGORICAL_PALETTE = Object.freeze([
     "#BD93F9", "#8BE9FD", "#FF79C6", "#50FA7B",
@@ -13,7 +14,7 @@ export function isMissingCell(value) {
 }
 
 export function normalizeCategoryToken(value) {
-    return String(value).normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+    return normalizeCategoryKey(String(value));
 }
 
 export function formatCategoryDisplay(value) {
@@ -304,6 +305,11 @@ export function mapChannel(channelSpec, normalizedDataset, schemaMap, seed = 42,
 
     if (fieldMeta.isLabelOnly) {
         throw new Error(`Column "${channelSpec.column}" (${fieldMeta.type}) is label-only and cannot be mapped to a visual channel.`);
+    }
+
+    const channelName = options.channelName ?? null;
+    if (["x", "y", "size"].includes(channelName) && fieldMeta.type !== "numeric") {
+        throw new Error(`Column "${channelSpec.column}" (${fieldMeta.type}) cannot be mapped to the ${channelName.toUpperCase()} channel: numeric data is required.`);
     }
 
     const scale = channelSpec.scale ?? "linear";
