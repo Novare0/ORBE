@@ -267,3 +267,27 @@ tr:hover td { background: #ffffff08; }
 .experiment-diagnostics { margin-top: 10px; padding: 11px 13px; border-left: 2px solid var(--color-violet-muted); background: var(--color-surface); color: var(--color-text-secondary); font: 9px/1.7 var(--font-mono); overflow-wrap: anywhere; }
 @media (max-width: 850px) { .experiment-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .experiment-controls { grid-template-columns: 1fr; } #particleCanvas { min-height: 250px; } }
+
+
+/* Particle Field — immersive dark stage, chromatic glow, free navigation */
+.experiment-view { max-width: 1600px; }
+.experiment-view .data-view-header h2 { color: #F6F1FF; text-shadow: 0 0 26px rgba(189,147,249,.18); }
+.experiment-view .eyebrow { color: #8BE9FD; }
+.experiment-controls { background: linear-gradient(120deg, #171420, #1D1725 55%, #151722); border-color: #40334F; box-shadow: inset 0 1px rgba(255,255,255,.025); }
+.experiment-controls label { color: #A99BBE; }
+.experiment-controls select, .experiment-controls input { border-color: #493A5E; background: #100F17; color: #F3ECFF; }
+.experiment-controls select:focus, .experiment-controls input:focus { outline: 1px solid #BD93F9; border-color: #BD93F9; }
+.experiment-controls .primary-button { background: #BD93F9; border-color: #BD93F9; color: #121116; font-weight: 700; }
+.experiment-controls .primary-button:hover { background: #D0B2FF; }
+.experiment-canvas-panel { padding: 10px; border-color: #40334F; background: #0B0A10; box-shadow: 0 16px 50px rgba(0,0,0,.28), 0 0 45px rgba(189,147,249,.045); }
+.experiment-stage-heading { min-height: 30px; padding: 3px 5px 11px; color: #C7B8DD; }
+.experiment-stage-actions { display: flex; align-items: center; gap: 16px; }
+.experiment-reset-view { padding: 5px 8px; border: 1px solid #4A3B5D; background: #171420; color: #BD93F9; font: 8px var(--font-mono); cursor: pointer; }
+.experiment-reset-view:hover { border-color: #8BE9FD; color: #8BE9FD; }
+#particleCanvas { height: min(66vh, 680px); min-height: 360px; border: 1px solid rgba(139,233,253,.12); cursor: grab; background: #0B0A10; }
+#particleCanvas.is-panning { cursor: grabbing; }
+.experiment-navigation-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 9px 4px 1px; color: #81778F; font: 8px var(--font-mono); letter-spacing: .07em; }
+.experiment-navigation-hint i { width: 3px; height: 3px; border-radius: 50%; background: #FF79C6; box-shadow: 0 0 8px #FF79C6; }
+.experiment-diagnostics { border-left-color: #FF79C6; background: linear-gradient(90deg, rgba(255,121,198,.055), transparent 75%); color: #B9AFC7; }
+.experiment-beta-tag { border-color: rgba(139,233,253,.35); color: #8BE9FD; background: rgba(139,233,253,.045); }
+@media (max-width: 520px) { #particleCanvas { min-height: 280px; height: 52vh; } .experiment-navigation-hint { gap: 7px; font-size: 7px; } }
