@@ -291,3 +291,21 @@ tr:hover td { background: #ffffff08; }
 .experiment-diagnostics { border-left-color: #FF79C6; background: linear-gradient(90deg, rgba(255,121,198,.055), transparent 75%); color: #B9AFC7; }
 .experiment-beta-tag { border-color: rgba(139,233,253,.35); color: #8BE9FD; background: rgba(139,233,253,.045); }
 @media (max-width: 520px) { #particleCanvas { min-height: 280px; height: 52vh; } .experiment-navigation-hint { gap: 7px; font-size: 7px; } }
+
+
+/* Experiment color guide */
+.experiment-color-guide { margin-top: 14px; padding: 16px; border: 1px solid #40334F; background: linear-gradient(135deg, #171420, #121119 72%); }
+.experiment-color-guide-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+.experiment-color-guide-header h3 { margin-top: 5px; color: #F3ECFF; font: 600 14px var(--font-heading); letter-spacing: .02em; }
+.experiment-color-guide-source { color: #8BE9FD; font: 8px var(--font-mono); letter-spacing: .06em; overflow-wrap: anywhere; text-align: right; }
+.experiment-color-warning { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; padding: 11px 12px; border-left: 2px solid #F1FA8C; background: rgba(241,250,140,.055); }
+.experiment-color-warning strong { color: #F1FA8C; font: 8px var(--font-mono); letter-spacing: .06em; }
+.experiment-color-warning p { color: #C8C0D2; font: 9px/1.65 var(--font-body); }
+.experiment-color-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.experiment-color-legend-item { min-width: 135px; max-width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid rgba(255,255,255,.075); background: rgba(255,255,255,.025); }
+.experiment-color-swatch { width: 10px; height: 10px; flex: 0 0 10px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
+.experiment-color-legend-label { min-width: 0; color: #E6DFEF; font: 9px var(--font-mono); overflow-wrap: anywhere; }
+.experiment-color-legend-count { margin-left: auto; color: #8D849A; font: 8px var(--font-mono); white-space: nowrap; }
+.experiment-legend-empty { color: #8D849A; font: 9px/1.6 var(--font-mono); }
+.experiment-color-footnote { margin-top: 11px; color: #81778F; font: 8px/1.65 var(--font-mono); }
+@media (max-width: 520px) { .experiment-color-guide { padding: 12px; } .experiment-color-warning { grid-template-columns: 1fr; gap: 5px; } .experiment-color-legend-item { min-width: 100%; } }

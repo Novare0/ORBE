@@ -370,6 +370,46 @@ function bootORBE() {
         }
     }
 
+    function renderExperimentColorLegend(result) {
+        const container = $("#experimentColorLegend");
+        const sourceLabel = $("#experimentColorGuideSource");
+        if (!container || !sourceLabel) return;
+
+        const colorMeta = result?.channelsMeta?.color;
+        const categories = colorMeta?.mode === "categorical" ? (colorMeta.categories ?? []) : [];
+        sourceLabel.textContent = colorMeta?.column
+            ? `COLOR / ${colorMeta.column.toUpperCase()}`
+            : "COLOR / DEFAULT";
+
+        const entries = categories.slice(0, 16);
+        const categoryItems = entries.map(category => `
+            <div class="experiment-color-legend-item">
+                <span class="experiment-color-swatch" style="background:${escapeHTML(category.color)};color:${escapeHTML(category.color)}" aria-hidden="true"></span>
+                <span class="experiment-color-legend-label">${escapeHTML(category.label)}</span>
+                <span class="experiment-color-legend-count">${Number(category.count).toLocaleString("es")}</span>
+            </div>`).join("");
+
+        const hasUnmappedColor = !colorMeta || colorMeta.mode === "unmapped";
+        const fallbackItem = hasUnmappedColor
+            ? '<div class="experiment-color-legend-item"><span class="experiment-color-swatch" style="background:#BD93F9;color:#BD93F9" aria-hidden="true"></span><span class="experiment-color-legend-label">Default / unmapped</span></div>'
+            : "";
+        const hasProblemRecords = (result?.elements ?? []).some(record =>
+            Object.values(record.status ?? {}).some(status => status === "missing" || status === "invalid")
+        );
+        const neutralItem = hasProblemRecords
+            ? '<div class="experiment-color-legend-item"><span class="experiment-color-swatch" style="background:#716D79;color:#716D79" aria-hidden="true"></span><span class="experiment-color-legend-label">Missing / invalid data</span></div>'
+            : "";
+
+        const extraCount = Math.max(0, categories.length - entries.length);
+        const extraNote = extraCount
+            ? `<span class="experiment-legend-empty">${extraCount.toLocaleString("es")} more categories not listed here.</span>`
+            : "";
+        container.innerHTML = categoryItems + fallbackItem + neutralItem + extraNote;
+        if (!container.innerHTML) {
+            container.innerHTML = '<span class="experiment-legend-empty">No category colors are currently mapped.</span>';
+        }
+    }
+
     function runExperiment(source = state.sources.find(item => item.id === state.activeSourceId), specOverride = null) {
         if (!source || source.type !== "csv") return;
         const xColumn = $("#experimentX").value;
@@ -410,6 +450,7 @@ function bootORBE() {
             state.experimentSpec = result.spec;
             const canvas = $("#particleCanvas");
             const rendered = renderParticleField(canvas, result);
+            renderExperimentColorLegend(result);
             $("#experimentHeading").textContent = `LIVE MAPPING / ${xColumn.toUpperCase()} × ${yColumn.toUpperCase()}`;
             $("#experimentCount").textContent = `${rendered.rendered.toLocaleString("es")} / ${result.evaluatedCount.toLocaleString("es")} PARTICLES`;
             const notes = [];

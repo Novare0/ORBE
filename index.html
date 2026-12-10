@@ -120,6 +120,12 @@
                         <canvas id="particleCanvas" aria-label="Particle Field visualization"></canvas>
                     </div>
                     <div class="experiment-navigation-hint"><span>DRAG TO MOVE</span><i></i><span>SCROLL TO ZOOM</span><i></i><span>DOUBLE CLICK TO CENTER</span></div>
+                    <section class="experiment-color-guide" aria-labelledby="experimentColorGuideTitle">
+                        <div class="experiment-color-guide-header"><div><span class="eyebrow">VISUAL REFERENCE</span><h3 id="experimentColorGuideTitle">COLOR LEGEND</h3></div><span class="experiment-color-guide-source" id="experimentColorGuideSource">COLOR / DEFAULT</span></div>
+                        <div class="experiment-color-warning" role="note"><strong>HOW TO READ COLOR</strong><p>Colors identify categories; they do not represent magnitude, ranking, quality or importance. A color has no “better” or “worse” meaning.</p></div>
+                        <div class="experiment-color-legend" id="experimentColorLegend"><span class="experiment-legend-empty">Generate a field to see its color mapping.</span></div>
+                        <p class="experiment-color-footnote">Category colors are assigned deterministically. Similar or repeated colors can occur when many categories are present; check each label instead of relying on color alone.</p>
+                    </section>
                     <div class="experiment-diagnostics" id="experimentDiagnostics">Import a tabular source to begin experimenting.</div>
                 </section>
                 <div class="canvas-coordinates"><span id="coordinateX">X: 0000</span><span id="coordinateY">Y: 0000</span></div>
