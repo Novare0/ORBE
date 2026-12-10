@@ -377,27 +377,62 @@ function bootORBE() {
 
         const colorMeta = result?.channelsMeta?.color;
         const categories = colorMeta?.mode === "categorical" ? (colorMeta.categories ?? []) : [];
-        sourceLabel.textContent = colorMeta?.column
-            ? `COLOR / ${colorMeta.column.toUpperCase()}`
+        const sourceName = colorMeta?.column ?? null;
+        sourceLabel.textContent = sourceName
+            ? `COLOR / ${sourceName.toUpperCase()}`
             : "COLOR / DEFAULT";
 
+        const tooltipEntry = ({ label, color, count = null, description, index }) => {
+            const safeLabel = escapeHTML(label);
+            const safeColor = escapeHTML(color);
+            const tooltipId = `experiment-color-tip-${index}`;
+            const countMarkup = count === null ? "" : `<span><strong>RECORDS</strong>${Number(count).toLocaleString("es")}</span>`;
+            return `
+                <div class="experiment-color-entry">
+                    <button type="button" class="experiment-color-swatch" data-color-tip-toggle aria-expanded="false" aria-controls="${tooltipId}" aria-label="More information about ${safeLabel}" style="--legend-color:${safeColor}">
+                        <span aria-hidden="true"></span>
+                    </button>
+                    <div class="experiment-color-tooltip" id="${tooltipId}" role="tooltip">
+                        <strong class="experiment-color-tooltip-title">${safeLabel}</strong>
+                        <p>${escapeHTML(description)}</p>
+                        <div class="experiment-color-tooltip-meta"><span><strong>COLOR</strong>${safeColor}</span>${countMarkup}</div>
+                        <span class="experiment-color-tooltip-hint">CLICK THE DOT TO KEEP OPEN</span>
+                    </div>
+                    <span class="experiment-color-legend-label">${safeLabel}</span>
+                    ${count === null ? "" : `<span class="experiment-color-legend-count">${Number(count).toLocaleString("es")}</span>`}
+                </div>`;
+        };
+
         const entries = categories.slice(0, 16);
-        const categoryItems = entries.map(category => `
-            <div class="experiment-color-legend-item">
-                <span class="experiment-color-swatch" style="background:${escapeHTML(category.color)};color:${escapeHTML(category.color)}" aria-hidden="true"></span>
-                <span class="experiment-color-legend-label">${escapeHTML(category.label)}</span>
-                <span class="experiment-color-legend-count">${Number(category.count).toLocaleString("es")}</span>
-            </div>`).join("");
+        const categoryItems = entries.map((category, index) => tooltipEntry({
+            label: category.label,
+            color: category.color,
+            count: category.count,
+            description: sourceName
+                ? `This color identifies the “${category.label}” category in “${sourceName}”. It is an identifier, not a value or ranking.`
+                : "This color identifies a category. It does not represent magnitude or ranking.",
+            index
+        })).join("");
 
         const hasUnmappedColor = !colorMeta || colorMeta.mode === "unmapped";
         const fallbackItem = hasUnmappedColor
-            ? '<div class="experiment-color-legend-item"><span class="experiment-color-swatch" style="background:#BD93F9;color:#BD93F9" aria-hidden="true"></span><span class="experiment-color-legend-label">Default / unmapped</span></div>'
+            ? tooltipEntry({
+                label: "Default / unmapped",
+                color: "#BD93F9",
+                description: "No categorical color mapping is active. ORBE uses its default violet color.",
+                index: "default"
+            })
             : "";
         const hasProblemRecords = (result?.elements ?? []).some(record =>
             Object.values(record.status ?? {}).some(status => status === "missing" || status === "invalid")
         );
         const neutralItem = hasProblemRecords
-            ? '<div class="experiment-color-legend-item"><span class="experiment-color-swatch" style="background:#716D79;color:#716D79" aria-hidden="true"></span><span class="experiment-color-legend-label">Missing / invalid data</span></div>'
+            ? tooltipEntry({
+                label: "Missing / invalid data",
+                color: "#716D79",
+                description: "At least one mapped channel in this record has a missing or invalid value. ORBE marks it with a neutral gray.",
+                index: "neutral"
+            })
             : "";
 
         const extraCount = Math.max(0, categories.length - entries.length);
@@ -407,6 +442,38 @@ function bootORBE() {
         container.innerHTML = categoryItems + fallbackItem + neutralItem + extraNote;
         if (!container.innerHTML) {
             container.innerHTML = '<span class="experiment-legend-empty">No category colors are currently mapped.</span>';
+        }
+
+        if (!container.dataset.tooltipEventsBound) {
+            container.dataset.tooltipEventsBound = "true";
+            container.addEventListener("click", event => {
+                const toggle = event.target.closest("[data-color-tip-toggle]");
+                if (!toggle) return;
+                const entry = toggle.closest(".experiment-color-entry");
+                const shouldOpen = !entry.classList.contains("is-open");
+                container.querySelectorAll(".experiment-color-entry.is-open").forEach(openEntry => {
+                    openEntry.classList.remove("is-open");
+                    openEntry.querySelector("[data-color-tip-toggle]")?.setAttribute("aria-expanded", "false");
+                });
+                if (shouldOpen) {
+                    entry.classList.add("is-open");
+                    toggle.setAttribute("aria-expanded", "true");
+                }
+            });
+            document.addEventListener("click", event => {
+                if (container.contains(event.target)) return;
+                container.querySelectorAll(".experiment-color-entry.is-open").forEach(entry => {
+                    entry.classList.remove("is-open");
+                    entry.querySelector("[data-color-tip-toggle]")?.setAttribute("aria-expanded", "false");
+                });
+            });
+            document.addEventListener("keydown", event => {
+                if (event.key !== "Escape") return;
+                container.querySelectorAll(".experiment-color-entry.is-open").forEach(entry => {
+                    entry.classList.remove("is-open");
+                    entry.querySelector("[data-color-tip-toggle]")?.setAttribute("aria-expanded", "false");
+                });
+            });
         }
     }
 
