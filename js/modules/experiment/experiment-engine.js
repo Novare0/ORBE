@@ -94,14 +94,34 @@ export function evaluateExperiment(source, specInput = {}) {
         sizeArray[i] = typeof el.size === "number" && Number.isFinite(el.size) ? el.size : NaN;
     }
 
-    // Diagnostics describe the complete evaluated result, not only the rendered sample.
-    let missingCount = 0;
-    let invalidCount = 0;
-    for (const record of transformedRecords) {
-        const statuses = Object.values(record.status ?? {});
-        if (statuses.includes("missing")) missingCount++;
-        if (statuses.includes("invalid")) invalidCount++;
+    // Diagnostics cover every evaluated row, independently of the render cap.
+    // Unmapped channels are intentionally excluded: an unused channel is not missing data.
+    const channelDiagnostics = {};
+    const rowsWithMissing = new Uint8Array(transformedRecords.length);
+    const rowsWithInvalid = new Uint8Array(transformedRecords.length);
+
+    for (const [channelName, meta] of Object.entries({
+        x: xMapped,
+        y: yMapped,
+        size: sizeMapped,
+        color: colorMapped
+    })) {
+        const counts = { valid: 0, missing: 0, invalid: 0, unmapped: 0, constant: 0 };
+        for (let rowIndex = 0; rowIndex < transformedRecords.length; rowIndex++) {
+            const status = meta.status?.[rowIndex] ?? "unmapped";
+            if (Object.hasOwn(counts, status)) counts[status]++;
+            if (status === "missing") rowsWithMissing[rowIndex] = 1;
+            if (status === "invalid") rowsWithInvalid[rowIndex] = 1;
+        }
+        channelDiagnostics[channelName] = {
+            column: meta.column ?? null,
+            mode: meta.mode ?? "unmapped",
+            ...counts
+        };
     }
+
+    const missingCount = rowsWithMissing.reduce((sum, value) => sum + value, 0);
+    const invalidCount = rowsWithInvalid.reduce((sum, value) => sum + value, 0);
 
     const diagnostics = [];
     for (const [channelName, meta] of Object.entries({
@@ -132,6 +152,7 @@ export function evaluateExperiment(source, specInput = {}) {
         diagnostics,
         missingCount,
         invalidCount,
+        channelDiagnostics,
         appliedTransformations: appliedLog,
         channelsMeta: {
             x: xMapped,
