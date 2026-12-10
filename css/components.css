@@ -74,10 +74,6 @@ button:disabled { cursor: not-allowed; }
 .context-tab.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--color-violet); }
 .system-status { display: flex; align-items: center; gap: 8px; color: var(--color-text-secondary); font-size: 8px; }
 .status-version { margin-left: 10px; color: var(--color-text-muted); }
-.panel-menu { position: fixed; z-index: 10; top: 67px; right: 16px; display: none; flex-direction: column; min-width: 140px; background: var(--color-elevated); border: 1px solid var(--color-border-active); box-shadow: 0 8px 24px #0006; }
-.panel-menu.open { display: flex; }
-.panel-menu button { padding: 12px; text-align: left; color: var(--color-text-secondary); font: 9px var(--font-mono); }
-.panel-menu button:hover { background: var(--color-surface); color: var(--color-violet); }
 .hidden { display: none !important; }
 
 /* Dataset analysis and visualization */
@@ -372,3 +368,68 @@ tr:hover td { background: #ffffff08; }
 
 .sample-download-link { display: inline-flex; align-items: center; padding: 12px 5px; color: var(--color-cyan); font: 8px var(--font-mono); letter-spacing: .04em; text-decoration: none; transition: color 180ms ease, transform 180ms ease; }
 .sample-download-link:hover { color: var(--color-violet); transform: translateY(-1px); }
+
+
+/* Responsive content surfaces and touch targets */
+@media (max-width: 700px) {
+    .welcome-content { width: 100%; margin: 0 auto; padding: 18px 8px 28px; }
+    .welcome-index { margin-bottom: 20px; font-size: 8px; letter-spacing: .06em; }
+    .welcome-content h1 { font-size: clamp(38px, 12vw, 54px); }
+    .welcome-description { font-size: 12px; line-height: 1.75; }
+    .welcome-actions { gap: 8px; margin-top: 22px; }
+    .welcome-actions > button,
+    .welcome-actions > a { min-height: 42px; }
+    .welcome-actions .primary-button,
+    .welcome-actions .secondary-button { padding: 12px 11px; font-size: 8px; }
+    .welcome-guide { margin-top: 25px; padding: 14px; }
+    .welcome-guide-heading { align-items: flex-start; flex-wrap: wrap; }
+    .welcome-guide-grid { grid-template-columns: 1fr; }
+    .welcome-guide-step { display: grid; grid-template-columns: 28px minmax(0,1fr); column-gap: 9px; }
+    .guide-step-number { grid-row: span 2; margin: 0; }
+    .welcome-guide-step p { grid-column: 2; }
+    .data-view, .experiment-view { width: 100%; padding-bottom: 28px; }
+    .data-view-header { gap: 12px; margin-bottom: 16px; }
+    .data-view-header h2 { overflow-wrap: anywhere; }
+    .data-view-header p { line-height: 1.6; }
+    .data-view-header .secondary-button { min-height: 40px; }
+    .dataset-stats { gap: 7px; }
+    .stat-card { padding: 10px; }
+    .stat-card strong { font-size: 18px; }
+    .visual-controls { padding: 10px; gap: 10px; }
+    .visual-controls label { align-items: stretch; flex-direction: column; gap: 6px; }
+    .visual-controls select { width: 100%; min-height: 40px; }
+    .chart-explanation { grid-template-columns: 22px minmax(0,1fr); gap: 8px; padding: 10px; }
+    .chart-explanation p { font-size: 10px; overflow-wrap: anywhere; }
+    .chart-panel, .table-panel { padding: 10px; }
+    .chart-heading { align-items: flex-start; flex-wrap: wrap; font-size: 8px; }
+    .chart-container { overflow-x: auto; }
+    .chart-container svg { min-width: 460px; }
+    .table-scroll { max-width: 100%; }
+    .experiment-controls { grid-template-columns: repeat(2, minmax(0,1fr)); padding: 10px; gap: 9px; }
+    .experiment-controls select, .experiment-controls input { min-height: 42px; font-size: 11px; }
+    .experiment-controls .primary-button { grid-column: 1 / -1; min-height: 44px; }
+    .experiment-canvas-panel { padding: 8px; }
+    #particleCanvas { width: 100%; height: 48vh; height: 48svh; min-height: 240px; max-height: 460px; touch-action: none; }
+    .experiment-stage-heading { gap: 8px; flex-wrap: wrap; }
+    .experiment-stage-actions { width: 100%; justify-content: space-between; gap: 8px; }
+    .experiment-reset-view { min-height: 34px; }
+    .experiment-navigation-hint { line-height: 1.6; }
+    .experiment-color-guide { padding: 11px; }
+    .experiment-color-guide-header { align-items: flex-start; flex-direction: column; }
+    .experiment-color-guide-source { text-align: left; }
+    .experiment-color-legend-item { min-width: 0; width: 100%; }
+    .tutorial-dialog { width: calc(100vw - 20px); max-height: calc(100dvh - 24px); padding: 18px; }
+    .tutorial-dialog-footer { align-items: stretch; flex-direction: column; }
+    .tutorial-dialog-footer .primary-button { min-height: 44px; }
+    .error-drawer { bottom: 8px; width: calc(100vw - 16px); }
+    .error-drawer-header { gap: 8px; }
+    .error-drawer-title { font-size: 8px; }
+    .error-drawer-output { font-size: 10px; }
+}
+@media (max-width: 380px) {
+    .experiment-controls { grid-template-columns: 1fr; }
+    .experiment-controls .primary-button { grid-column: auto; }
+    .chart-legend { gap: 8px; }
+    .welcome-guide-heading .eyebrow { font-size: 8px; }
+    .guide-help-button { font-size: 7px; }
+}

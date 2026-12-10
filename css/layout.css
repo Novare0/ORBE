@@ -35,3 +35,53 @@ button:disabled { opacity: .35; cursor: not-allowed; }
     .context-tabs { gap: 10px; }
     .status-version { display: none; }
 }
+
+
+/* Responsive workspace — mobile-first panel drawers and compact navigation */
+@media (max-width: 700px) {
+    .application { height: 100vh; height: 100dvh; }
+    .topbar { min-height: 54px; height: 54px; gap: 8px; padding: 0 12px; }
+    .brand { gap: 7px; font-size: 13px; }
+    .brand-symbol { width: 25px; height: 25px; }
+    .topbar-actions { gap: 6px; }
+    .topbar-actions #resetWorkspace,
+    .topbar-actions #saveProjectButton { display: none; }
+    .topbar-actions .panel-toggle-button { display: inline-flex; padding: 9px 7px; font-size: 8px; }
+    .export-button { padding: 9px 10px; font-size: 9px; }
+    .workspace { position: relative; isolation: isolate; }
+    .panel {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        z-index: 30;
+        width: min(86vw, 320px) !important;
+        max-width: calc(100vw - 42px);
+        box-shadow: 0 12px 36px rgba(0,0,0,.48);
+        overscroll-behavior: contain;
+    }
+    .explorer { left: 0; border-right: 1px solid var(--color-violet-muted); }
+    .inspector { right: 0; border-left: 1px solid var(--color-violet-muted); }
+    .resize-handle { display: none !important; }
+    .canvas-area { width: 100%; min-width: 0; }
+    .canvas-toolbar { height: 39px; padding: 0 10px; }
+    .canvas-breadcrumb { gap: 6px; font-size: 8px; }
+    .canvas-controls { gap: 9px; }
+    .canvas-content { padding: 12px; overflow: auto; overscroll-behavior: contain; }
+    .contextbar {
+        min-height: 54px;
+        height: 54px;
+        padding: 0 5px;
+        justify-content: center;
+    }
+    .context-tabs { width: 100%; justify-content: space-around; gap: 0; }
+    .context-tab { flex: 1 1 0; min-width: 0; padding: 0 3px; font-size: 8px; white-space: nowrap; }
+    .system-status { display: none; }
+    .canvas-coordinates { display: none; }
+}
+@media (max-width: 380px) {
+    .brand { font-size: 12px; }
+    .topbar { padding: 0 8px; }
+    .topbar-actions { gap: 3px; }
+    .export-button { padding: 8px; }
+    .context-tab { font-size: 7px; letter-spacing: -.02em; }
+}
