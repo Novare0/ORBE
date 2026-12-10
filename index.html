@@ -24,7 +24,8 @@
             <span class="project-status" id="saveStatus">LOCAL</span>
         </div>
         <div class="topbar-actions">
-            <button class="top-button" id="panelMenuToggle">PANELS</button>
+            <button class="top-button panel-toggle-button" id="openExplorerPanel" data-toggle="explorerPanel" aria-controls="explorerPanel" aria-expanded="false">EXPLORER +</button>
+            <button class="top-button panel-toggle-button" id="openInspectorPanel" data-toggle="inspectorPanel" aria-controls="inspectorPanel" aria-expanded="false">INSPECTOR +</button>
             <button class="top-button" id="resetWorkspace">RESET LAYOUT</button>
             <button class="top-button" id="saveProjectButton">SAVE PROJECT</button>
             <button class="export-button" id="exportButton">EXPORT <span>↗</span></button>
@@ -186,11 +187,6 @@
     </ol>
     <div class="tutorial-dialog-footer"><span>START WITH THE INCLUDED DATASET IF YOU LIKE.</span><button type="button" class="primary-button" id="tutorialTrySampleButton">LOAD EXAMPLE ↗</button></div>
 </dialog>
-
-<div class="panel-menu" id="panelMenu">
-    <button data-toggle="explorerPanel">EXPLORER</button>
-    <button data-toggle="inspectorPanel">INSPECTOR</button>
-</div>
 
 <div class="error-drawer hidden" id="errorDrawer" role="alert" aria-live="assertive">
     <div class="error-drawer-header">
