@@ -143,8 +143,19 @@ function bootORBE() {
             ? (panelId === "explorerPanel" ? "EXPLORER −" : "INSPECTOR −")
             : (panelId === "explorerPanel" ? "EXPLORER +" : "INSPECTOR +");
     }));
+    function syncPanelToggleButtons() {
+        for (const [id, label] of [["explorerPanel", "EXPLORER"], ["inspectorPanel", "INSPECTOR"]]) {
+            const panel = document.getElementById(id);
+            const button = document.querySelector(`[data-toggle="${id}"]`);
+            const isOpen = Boolean(panel && !panel.classList.contains("hidden"));
+            if (button) {
+                button.setAttribute("aria-expanded", String(isOpen));
+                button.textContent = `${label} ${isOpen ? "−" : "+"}`;
+            }
+        }
+    }
     $("#resetWorkspace").addEventListener("click", () => {
-        workspace.reset(); state.zoom = 100; updateZoom(); setStatus("WORKSPACE RESET");
+        workspace.reset(); syncPanelToggleButtons(); state.zoom = 100; updateZoom(); setStatus("WORKSPACE RESET");
     });
 
     $("#zoomIn").addEventListener("click", () => { state.zoom = Math.min(150, state.zoom + 10); updateZoom(); });
@@ -742,6 +753,7 @@ function bootORBE() {
 
     updateZoom();
     workspace.apply();
+    syncPanelToggleButtons();
     restoreProject();
     setStatus("SYSTEM READY");
     console.log(`ORBE ${ORBE_VERSION} initialized.`);
