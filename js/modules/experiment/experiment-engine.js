@@ -11,7 +11,7 @@ import { applyTransformations } from "./transformation-engine.js";
 export function evaluateExperiment(source, specInput = {}) {
     const { normalized, schema } = extractColumnSchema(source, source?.analysis ?? null);
     const totalSourceRows = normalized.rows.length;
-    const contentFingerprint = computeDatasetFingerprint(normalized);
+    const contentFingerprint = computeDatasetFingerprint(normalized, { normalized: true });
 
     const spec = createExperimentSpec({
         ...specInput,
