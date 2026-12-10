@@ -116,9 +116,10 @@
                         <button class="primary-button" id="runExperiment">GENERATE FIELD ↗</button>
                     </div>
                     <div class="experiment-canvas-panel">
-                        <div class="chart-heading"><span id="experimentHeading">LIVE MAPPING / WAITING FOR SOURCE</span><span id="experimentCount" class="chart-hint">0 PARTICLES</span></div>
+                        <div class="chart-heading experiment-stage-heading"><span id="experimentHeading">LIVE MAPPING / WAITING FOR SOURCE</span><div class="experiment-stage-actions"><span id="experimentCount" class="chart-hint">0 PARTICLES</span><button type="button" id="resetParticleView" class="experiment-reset-view">RESET VIEW ↺</button></div></div>
                         <canvas id="particleCanvas" aria-label="Particle Field visualization"></canvas>
                     </div>
+                    <div class="experiment-navigation-hint"><span>DRAG TO MOVE</span><i></i><span>SCROLL TO ZOOM</span><i></i><span>DOUBLE CLICK TO CENTER</span></div>
                     <div class="experiment-diagnostics" id="experimentDiagnostics">Import a tabular source to begin experimenting.</div>
                 </section>
                 <div class="canvas-coordinates"><span id="coordinateX">X: 0000</span><span id="coordinateY">Y: 0000</span></div>
