@@ -51,11 +51,17 @@ function attachNavigation(canvas) {
         const factor = Math.exp(-event.deltaY * 0.0012);
         const nextZoom = Math.max(0.25, Math.min(12, oldZoom * factor));
         const ratio = nextZoom / oldZoom;
-        view.panX = px - (px - view.panX) * ratio;
-        view.panY = py - (py - view.panY) * ratio;
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+        view.panX = px - centerX - (px - centerX - view.panX) * ratio;
+        view.panY = py - centerY - (py - centerY - view.panY) * ratio;
         view.zoom = nextZoom;
         draw(canvas);
     }, { passive: false });
+    if (typeof ResizeObserver !== "undefined") {
+        const observer = new ResizeObserver(() => draw(canvas));
+        observer.observe(canvas);
+    }
     canvas.addEventListener("dblclick", () => {
         view.zoom = 1;
         view.panX = 0;
