@@ -8,7 +8,6 @@ export function initWorkspace({ explorer, inspector, handles, onChange }) {
         explorer: clamp(saved.explorer ?? 245, 180, 420),
         inspector: clamp(saved.inspector ?? 275, 180, 420)
     };
-    const mobileViewport = window.matchMedia("(max-width: 700px)").matches;
     const hasExplicitPanelPreferences = saved.panelVisibilityConfigured === true;
     let visibility = {
         explorer: hasExplicitPanelPreferences ? saved.explorerVisible === true : false,
