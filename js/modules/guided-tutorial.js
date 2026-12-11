@@ -1,0 +1,240 @@
+const STORAGE_KEY = "orbe-guided-tour-v1";
+
+export function initGuidedTutorial() {
+    const root = document.querySelector("#guidedTour");
+    if (!root) return { startIfNeeded() {}, start() {} };
+
+    const spotlight = root.querySelector("#guidedTourSpotlight");
+    const card = root.querySelector("#guidedTourCard");
+    const title = root.querySelector("#guidedTourTitle");
+    const description = root.querySelector("#guidedTourDescription");
+    const kicker = root.querySelector("#guidedTourKicker");
+    const stepLabel = root.querySelector("#guidedTourStep");
+    const progress = root.querySelector("#guidedTourProgress");
+    const backButton = root.querySelector("#guidedTourBack");
+    const nextButton = root.querySelector("#guidedTourNext");
+    const skipButton = root.querySelector("#guidedTourSkip");
+    const closeButton = root.querySelector("#guidedTourClose");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const isVisible = element => {
+        if (!element || element.closest(".hidden")) return false;
+        const rect = element.getBoundingClientRect();
+        const style = window.getComputedStyle(element);
+        return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden";
+    };
+
+    const steps = [
+        {
+            kicker: "WELCOME / 00",
+            title: "Todo empieza con una idea.",
+            description: "ORBE convierte archivos en material visual que puedes explorar. En menos de un minuto conocerás el espacio, sus herramientas y el flujo de trabajo. Tú decides cuándo avanzar.",
+            target: null
+        },
+        {
+            kicker: "01 / BRING YOUR MATERIAL",
+            title: "Primero, trae algo que explorar.",
+            description: "Importa un CSV, JSON, TXT estructurado o una imagen. También puedes arrastrar un archivo al área central. ¿No tienes uno a mano? Prueba el dataset de ejemplo.",
+            target: () => {
+                const actions = document.querySelector("#welcomeActions");
+                return isVisible(actions) ? actions : document.querySelector("#openExplorerPanel");
+            }
+        },
+        {
+            kicker: "02 / EXPLORER",
+            title: "Tu proyecto vive aquí.",
+            description: "Explorer reúne las fuentes que importaste y el espacio de trabajo. Abre y cierra este panel cuando necesites recuperar una fuente; no modifica tus archivos originales.",
+            target: "#openExplorerPanel"
+        },
+        {
+            kicker: "03 / INSPECTOR",
+            title: "Mira más de cerca.",
+            description: "Inspector muestra información del conjunto de datos, el análisis de columnas y los detalles de los elementos que selecciones en una visualización.",
+            target: "#openInspectorPanel"
+        },
+        {
+            kicker: "04 / DISCOVERY",
+            title: "Entiende antes de experimentar.",
+            description: "Discovery resume filas y columnas, permite cambiar las variables del gráfico y revisar los registros que hay detrás de cada marca. Si todavía no importaste datos, esta guía te estará esperando aquí.",
+            target: () => {
+                const data = document.querySelector("#dataView");
+                if (isVisible(data)) return document.querySelector(".visual-controls");
+                const guide = document.querySelector(".welcome-guide");
+                return isVisible(guide) ? guide : document.querySelector("#canvasArea");
+            }
+        },
+        {
+            kicker: "05 / WORKSPACE MODES",
+            title: "Cambia de forma de pensar.",
+            description: "Las pestañas inferiores cambian el espacio de trabajo. Discovery sirve para comprender; Experiment convierte variables en una composición visual. Composition llegará en una versión futura.",
+            target: ".context-tabs"
+        },
+        {
+            kicker: "06 / EXPERIMENT",
+            title: "Ahora, convierte datos en materia.",
+            description: "Experiment trabaja con el Particle Field. Asigna una variable a X y otra a Y; opcionalmente usa tamaño y color. Los controles actualizan la exploración sin alterar la fuente.",
+            target: ".experiment-controls",
+            onEnter: () => {
+                const tab = document.querySelector('.context-tab[data-mode="experiment"]');
+                if (tab && !tab.classList.contains("active")) tab.click();
+            }
+        },
+        {
+            kicker: "07 / PARTICLE FIELD",
+            title: "Explora la forma que aparece.",
+            description: "Genera el campo y navega por él: arrastra para moverte, usa la rueda o el gesto de pellizco para acercar y alejar, y vuelve a centrar cuando quieras.",
+            target: ".experiment-canvas-panel"
+        },
+        {
+            kicker: "08 / KEEP YOUR WORK",
+            title: "Tu trabajo sigue siendo tuyo.",
+            description: "ORBE guarda proyectos localmente en este dispositivo. Exporta un archivo de proyecto para conservar o trasladar tu trabajo. La fuente original permanece intacta.",
+            target: "#exportButton"
+        },
+        {
+            kicker: "READY / YOUR TURN",
+            title: "El espacio es tuyo.",
+            description: "Ya conoces el recorrido: importar, interpretar, explorar y experimentar. Puedes volver a abrir esta guía desde “Replay guided tour”. Ahora, prueba con tus propios datos.",
+            target: null
+        }
+    ];
+
+    let currentStep = 0;
+    let active = false;
+    let resizeFrame = 0;
+
+    function resolveTarget(step) {
+        const target = typeof step.target === "function" ? step.target() : step.target;
+        const element = typeof target === "string" ? document.querySelector(target) : target;
+        return isVisible(element) ? element : null;
+    }
+
+    function updatePosition() {
+        if (!active) return;
+        const step = steps[currentStep];
+        const target = resolveTarget(step);
+
+        if (!target) {
+            root.classList.add("guided-tour-intro");
+            spotlight.hidden = true;
+            card.style.left = "50%";
+            card.style.top = "50%";
+            card.style.transform = "translate(-50%, -50%)";
+            return;
+        }
+
+        root.classList.remove("guided-tour-intro");
+        const rect = target.getBoundingClientRect();
+        const padding = 7;
+        spotlight.hidden = false;
+        spotlight.style.left = Math.max(4, rect.left - padding) + "px";
+        spotlight.style.top = Math.max(4, rect.top - padding) + "px";
+        spotlight.style.width = Math.min(window.innerWidth - 8, rect.width + padding * 2) + "px";
+        spotlight.style.height = Math.min(window.innerHeight - 8, rect.height + padding * 2) + "px";
+
+        card.style.transform = "none";
+        const cardRect = card.getBoundingClientRect();
+        const margin = 14;
+        const centeredLeft = rect.left + rect.width / 2 - cardRect.width / 2;
+        const left = Math.max(margin, Math.min(window.innerWidth - cardRect.width - margin, centeredLeft));
+        const roomBelow = window.innerHeight - rect.bottom;
+        const top = roomBelow >= cardRect.height + 24
+            ? rect.bottom + 18
+            : Math.max(margin, rect.top - cardRect.height - 18);
+        card.style.left = left + "px";
+        card.style.top = top + "px";
+    }
+
+    function schedulePosition() {
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(updatePosition);
+    }
+
+    function renderStep() {
+        const step = steps[currentStep];
+        if (step.onEnter) step.onEnter();
+
+        kicker.textContent = step.kicker;
+        title.textContent = step.title;
+        description.textContent = step.description;
+        stepLabel.textContent = "STEP " + String(currentStep + 1).padStart(2, "0") + " / " + String(steps.length).padStart(2, "0");
+        progress.style.width = ((currentStep + 1) / steps.length * 100) + "%";
+        backButton.disabled = currentStep === 0;
+        nextButton.innerHTML = currentStep === steps.length - 1 ? "FINISH <span>✓</span>" : (currentStep === 0 ? "LET’S GO <span>→</span>" : "NEXT <span>→</span>");
+
+        const target = resolveTarget(step);
+        if (target) target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest", inline: "nearest" });
+        requestAnimationFrame(() => {
+            updatePosition();
+            nextButton.focus({ preventScroll: true });
+        });
+    }
+
+    function finish() {
+        active = false;
+        root.classList.add("hidden");
+        root.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("guided-tour-active");
+        try { localStorage.setItem(STORAGE_KEY, "complete"); } catch {}
+    }
+
+    function start(force = false) {
+        if (active) return;
+        if (!force) {
+            try {
+                if (localStorage.getItem(STORAGE_KEY) === "complete") return;
+            } catch {}
+        }
+        currentStep = 0;
+        active = true;
+        root.classList.remove("hidden");
+        root.setAttribute("aria-hidden", "false");
+        document.body.classList.add("guided-tour-active");
+        renderStep();
+    }
+
+    function next() {
+        if (currentStep >= steps.length - 1) {
+            finish();
+            return;
+        }
+        currentStep += 1;
+        renderStep();
+    }
+
+    function previous() {
+        if (currentStep <= 0) return;
+        currentStep -= 1;
+        renderStep();
+    }
+
+    nextButton.addEventListener("click", next);
+    backButton.addEventListener("click", previous);
+    skipButton.addEventListener("click", finish);
+    closeButton.addEventListener("click", finish);
+
+    document.addEventListener("click", event => {
+        if (event.target.closest("#openTutorialButton, #replayTutorialButton")) start(true);
+    });
+    document.addEventListener("keydown", event => {
+        if (!active) return;
+        if (event.key === "Escape") {
+            event.preventDefault();
+            finish();
+        } else if (event.key === "ArrowRight" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
+            event.preventDefault();
+            next();
+        } else if (event.key === "ArrowLeft" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) {
+            event.preventDefault();
+            previous();
+        }
+    });
+
+    window.addEventListener("resize", schedulePosition);
+    document.addEventListener("scroll", schedulePosition, true);
+
+    return {
+        startIfNeeded() { start(false); },
+        start() { start(true); }
+    };
+}
