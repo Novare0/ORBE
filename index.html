@@ -68,14 +68,14 @@
                     <div class="welcome-index"><span class="index-line"></span><span>VISUAL INTELLIGENCE SPACE / 0.4</span></div>
                     <h1>Explore the<span>structure.</span></h1>
                     <p class="welcome-description">ORBE is a visual workspace for understanding data. Import a dataset or image, inspect its structure, discover patterns and turn its variables into visual experiments — without changing the original source.</p>
-                    <div class="welcome-actions">
+                    <div class="welcome-actions" id="welcomeActions">
                         <button class="primary-button" id="importButton">IMPORT YOUR DATA <span>↗</span></button>
                         <button class="secondary-button" id="loadSampleButton">TRY THE EXAMPLE</button>
                         <a class="sample-download-link" href="./examples/orbe-starter-dataset.csv" download>DOWNLOAD CSV ↓</a>
                         <button class="secondary-button" id="newProjectButton">NEW PROJECT +</button>
                     </div>
                     <section class="welcome-guide" aria-labelledby="welcomeGuideTitle">
-                        <div class="welcome-guide-heading"><span class="eyebrow">FIRST STEPS / 01—03</span><button class="guide-help-button" id="openTutorialButton" type="button">OPEN MINI TUTORIAL ↗</button></div>
+                        <div class="welcome-guide-heading"><span class="eyebrow">FIRST STEPS / 01—03</span><button class="guide-help-button" id="openTutorialButton" type="button">REPLAY GUIDED TOUR ↗</button></div>
                         <h2 id="welcomeGuideTitle">From source to discovery.</h2>
                         <div class="welcome-guide-grid">
                             <article class="welcome-guide-step"><span class="guide-step-number">01</span><strong>Bring something in</strong><p>Import CSV, JSON, structured TXT or an image. You can also drop a file onto the workspace.</p></article>
@@ -175,18 +175,28 @@
     </footer>
 </div>
 
-<dialog class="tutorial-dialog" id="tutorialDialog" aria-labelledby="tutorialTitle">
-    <div class="tutorial-dialog-header"><span class="eyebrow">ORBE / QUICK START</span><button type="button" class="tutorial-close" id="closeTutorialButton" aria-label="Close tutorial">×</button></div>
-    <h2 id="tutorialTitle">A small map before you begin.</h2>
-    <p>ORBE turns raw material into something you can inspect and explore. Here is the intended flow:</p>
-    <ol class="tutorial-list">
-        <li><span>01</span><div><strong>Import</strong><p>Choose a CSV, JSON, structured TXT or image. The Explorer keeps your sources in one place.</p></div></li>
-        <li><span>02</span><div><strong>Discover</strong><p>Read the dataset overview, inspect columns and change the chart fields. Click a mark to see the records behind it.</p></div></li>
-        <li><span>03</span><div><strong>Experiment</strong><p>Switch to Experiment. Map two numeric columns to X and Y, choose a size field or category color, then generate the Particle Field.</p></div></li>
-        <li><span>04</span><div><strong>Keep your work</strong><p>Save locally or export an ORBE project file. Composition is not available in this alpha yet.</p></div></li>
-    </ol>
-    <div class="tutorial-dialog-footer"><span>START WITH THE INCLUDED DATASET IF YOU LIKE.</span><button type="button" class="primary-button" id="tutorialTrySampleButton">LOAD EXAMPLE ↗</button></div>
-</dialog>
+<div class="guided-tour hidden" id="guidedTour" aria-hidden="true">
+    <div class="guided-tour-shade" aria-hidden="true"></div>
+    <div class="guided-tour-spotlight" id="guidedTourSpotlight" aria-hidden="true"></div>
+    <section class="guided-tour-card" id="guidedTourCard" role="dialog" aria-modal="false" aria-labelledby="guidedTourTitle" aria-describedby="guidedTourDescription">
+        <div class="guided-tour-card-top">
+            <span class="guided-tour-brand"><span>◈</span> ORBE / FIELD GUIDE</span>
+            <button class="guided-tour-close" id="guidedTourClose" type="button" aria-label="Cerrar tutorial">×</button>
+        </div>
+        <div class="guided-tour-progress-track"><span id="guidedTourProgress"></span></div>
+        <div class="guided-tour-meta"><span id="guidedTourStep">STEP 01 / 09</span><span>DISCOVERY → CREATION</span></div>
+        <p class="guided-tour-kicker" id="guidedTourKicker">WELCOME</p>
+        <h2 id="guidedTourTitle">Explore the structure.</h2>
+        <p id="guidedTourDescription">A short interactive tour.</p>
+        <div class="guided-tour-footer">
+            <button class="guided-tour-skip" id="guidedTourSkip" type="button">SKIP TOUR</button>
+            <div class="guided-tour-actions">
+                <button class="guided-tour-back" id="guidedTourBack" type="button">BACK</button>
+                <button class="guided-tour-next" id="guidedTourNext" type="button">LET’S GO <span>→</span></button>
+            </div>
+        </div>
+    </section>
+</div>
 
 <div class="error-drawer hidden" id="errorDrawer" role="alert" aria-live="assertive">
     <div class="error-drawer-header">
