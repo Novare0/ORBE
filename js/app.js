@@ -729,9 +729,13 @@ function bootORBE() {
         state.projectId = saved.id || crypto.randomUUID();
         setProjectName(saved.name || "IMPORTED_PROJECT");
         state.activeMode = ["discovery", "experiment", "composition"].includes(saved.mode) ? saved.mode : "discovery";
-        state.experimentSpec = saved.experimentSpec ?? null;
+        const rawSpec = saved.experimentSpec;
+        state.experimentSpec = rawSpec && typeof rawSpec === "object" && rawSpec.channels && typeof rawSpec.channels === "object" && Array.isArray(rawSpec.transformations)
+            ? { ...rawSpec, transformations: rawSpec.transformations.filter(step => step && typeof step === "object").map(step => ({ ...step, params: step.params && typeof step.params === "object" ? step.params : {} })) }
+            : null;
         state.experimentResult = null;
-        state.sources = (saved.sources ?? []).map(item => {
+        const savedSources = Array.isArray(saved.sources) ? saved.sources : [];
+        state.sources = savedSources.map(item => {
             if (item.type === "csv" && item.text) {
                 const dataset = item.dataset ?? parseCSV(item.text);
                 const analysis = item.analysis ?? analyzeDataset(dataset);
