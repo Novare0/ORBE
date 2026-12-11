@@ -1,23 +1,46 @@
-name: Experiment Core Tests
+name: ORBE Stabilization Checks
 
 on:
   push:
     branches:
       - feature/experiment-beta
+      - feature/stabilization-0.4.0
   pull_request:
     branches:
       - main
       - feature/experiment-core-hardening
 
 jobs:
-  experiment-core:
+  module-tests:
+    name: Regression tests and syntax checks
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Check out repository
         uses: actions/checkout@v4
-      - name: Setup Node
+
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 26
-      - name: Run Experiment core tests
-        run: node --experimental-strip-types --test js/modules/experiment/experiment-core.test.js
+          node-version: 22
+
+      - name: Run regression tests
+        run: node --experimental-default-type=module --test tests/*.test.js js/modules/experiment/experiment-core.test.js
+
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            js/app.js \
+            js/modules/adapters/csv.js \
+            js/modules/adapters/json.js \
+            js/modules/source-engine.js \
+            js/modules/normalization.js \
+            js/modules/project-io.js \
+            js/modules/projects.js \
+            js/modules/storage.js \
+            js/modules/workspace.js \
+            js/modules/guided-tutorial.js
+          do
+            node --experimental-default-type=module --check "$file"
+          done

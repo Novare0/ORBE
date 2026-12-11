@@ -28,6 +28,7 @@
             <button class="top-button panel-toggle-button" id="openInspectorPanel" data-toggle="inspectorPanel" aria-controls="inspectorPanel" aria-expanded="false">INSPECTOR +</button>
             <button class="top-button" id="resetWorkspace">RESET LAYOUT</button>
             <button class="top-button" id="saveProjectButton">SAVE PROJECT</button>
+            <button class="top-button project-import-top-button" id="importProjectTopButton" type="button">IMPORT</button>
             <button class="top-button tutorial-launch-button" id="replayTutorialButton" type="button" aria-label="Open guided tutorial" title="Guided tutorial">?</button>
             <button class="export-button" id="exportButton">EXPORT <span>↗</span></button>
         </div>
@@ -74,6 +75,7 @@
                         <button class="secondary-button" id="loadSampleButton">TRY THE EXAMPLE</button>
                         <a class="sample-download-link" href="./examples/orbe-starter-dataset.csv" download>DOWNLOAD CSV ↓</a>
                         <button class="secondary-button" id="newProjectButton">NEW PROJECT +</button>
+                        <button class="secondary-button" id="importProjectButton">IMPORT PROJECT ↗</button>
                     </div>
                     <section class="welcome-guide" aria-labelledby="welcomeGuideTitle">
                         <div class="welcome-guide-heading"><span class="eyebrow">FIRST STEPS / 01—03</span><button class="guide-help-button" id="openTutorialButton" type="button">REPLAY GUIDED TOUR ↗</button></div>
@@ -189,6 +191,7 @@
         <p class="guided-tour-kicker" id="guidedTourKicker">WELCOME</p>
         <h2 id="guidedTourTitle">Explore the structure.</h2>
         <p id="guidedTourDescription">A short interactive tour.</p>
+        <button class="guided-tour-demo" id="guidedTourDemo" type="button" hidden>TRY THE SAMPLE DATA ↗</button>
         <div class="guided-tour-footer">
             <button class="guided-tour-skip" id="guidedTourSkip" type="button">SKIP TOUR</button>
             <div class="guided-tour-actions">
@@ -209,6 +212,7 @@
     </div>
     <textarea class="error-drawer-output" id="errorOutput" readonly rows="5" spellcheck="false"></textarea>
 </div>
+<input type="file" id="projectFileInput" accept=".orbe.json,.json,application/json" class="sr-only-input" aria-label="Importar proyecto ORBE">
 <input type="file" id="fileInput" accept=".csv,.tsv,.txt,.json,text/csv,text/plain,application/json,application/vnd.ms-excel,image/*" multiple class="sr-only-input" aria-label="Seleccionar archivos CSV, JSON, TXT o imágenes">
 <script type="module" src="js/app.js"></script>
 </body>

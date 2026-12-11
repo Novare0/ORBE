@@ -1,8 +1,8 @@
-# ORBE 0.3.1: Architecture And Data Pipeline
+# ORBE 0.4.0: Architecture And Data Pipeline
 
 ## Scope And Status
 
-This document records the feature-frozen Discovery 0.3.1 baseline and the initial Experiment 0.4.0 beta contracts. Discovery remains unchanged; Experiment is a partial implementation under active development.
+This document records the Discovery 0.3.1 analytical baseline, the initial Experiment 0.4.0 beta contracts, and the Stabilization 0.4.0 contracts appended below. Discovery remains feature-frozen; Experiment is still partial.
 
 ## Stage A: Existing Responsibilities
 
@@ -17,8 +17,10 @@ This document records the feature-frozen Discovery 0.3.1 baseline and the initia
 - `analysis-view.js` renders a selected column's analysis inside the existing Inspector. It uses DOM text nodes/textContent rather than injecting metric values as HTML.
 - `visualization.js` renders SVG bar/line charts and selection details. Chart aggregation is still presentation-local and is not a general analysis/relationship API.
 - `workspace.js` handles panel resize, visibility, reset, and persisted layout.
-- `projects.js` builds project snapshots; `storage.js` writes/loads them from IndexedDB with LocalStorage fallback.
-- `csv.js` is the compatibility facade for historical parsing, analysis, and preview exports.\n- `experiment/experiment-state.js`, `mapping-engine.js`, `transformation-engine.js`, and `experiment-engine.js` validate versioned specs, map source fields to channels, apply deterministic transformations, and evaluate complete experiment records.\n- `experiment/particle-field.js` renders evaluated records to Canvas 2D; the Experiment workspace in `app.js` provides the initial Live Mapping controls.
+- `projects.js` builds project snapshots; `project-io.js` validates and hydrates portable project JSON; `storage.js` writes/loads snapshots from IndexedDB with LocalStorage fallback.
+- `csv.js` is the compatibility facade for historical parsing, analysis, and preview exports.
+- `experiment/experiment-state.js`, `mapping-engine.js`, `transformation-engine.js`, and `experiment-engine.js` validate versioned specs, map source fields to channels, apply deterministic transformations, and evaluate complete experiment records.
+- `experiment/particle-field.js` renders evaluated records to Canvas 2D; the Experiment workspace in `app.js` provides the initial Live Mapping controls.
 
 `css/app.css` and `js/modules.js` are not loaded by the current entrypoint. `js/modules.js` looks for the obsolete `#file-import-input` and calls the text-based `parseCSV` facade with a File; do not activate it without reconciling its contract. The active design uses the four split stylesheets listed above.
 
@@ -34,17 +36,17 @@ For images, Source Engine reads a data URL and the app renders the image in the 
 
 Each current text adapter receives a string and returns `{ headers: string[], rows: object[], delimiter }` or throws an error. Adapters do not compute statistics.
 
-- `adapters/csv.js`: comma, semicolon, or tab delimiter detection from the first line; quoted fields and doubled quote escapes are handled. The delimiter is returned as the actual separator character.
+- `adapters/csv.js`: comma, semicolon, or tab delimiter detection from a short sample; quoted fields, doubled quote escapes, and embedded newlines are handled. Unclosed quotes, quotes inside unquoted fields, trailing non-whitespace after a closing quote, and extra cells are rejected. Missing cells are filled with empty strings; duplicate headers receive deterministic suffixes. The delimiter is returned as the actual separator character.
 - `adapters/json.js`: accepts a non-empty array of objects, or an object containing a non-empty array of objects. It uses keys from the first record as headers and stringifies non-null cell values. Other JSON shapes are rejected.
 - `adapters/structured-txt.js`: separates records on lines containing at least three hyphens or equals signs and reads each `key: value` line at its first colon. It returns `delimiter: "txt"` or throws when no structured records are found.
 - `adapters/index.js`: adapter shape requires an `id` and either `parse(text)` or `parseFile(file)`; descriptors may provide extensions and media types. Filename extension wins over MIME type. JSON `+json` media types resolve to the JSON adapter.
-- `source-engine.js`: if no adapter matches, it reads text and infers JSON, structured TXT, or delimited text. If structured-TXT parsing throws, it retries with the CSV adapter. Unsupported input returns `null`. A tabular source has `type: "csv"` for compatibility and `format` set to the adapter id (`csv`, `json`, or `txt`), plus `text`, `dataset`, and `analysis`.
+- `source-engine.js`: enforces file-size limits before reading, routes images separately, and if no adapter matches reads text and infers JSON, structured TXT, or delimited text. If structured-TXT parsing throws, it retries with the CSV adapter. Unsupported text and malformed files throw actionable errors. A tabular source has `type: "csv"` for compatibility and `format` set to the adapter id (`csv`, `json`, or `txt`), plus `text`, `dataset`, and `analysis`.
 
 The registry is only an extension point for binary formats. There is no XLSX parser or XLSX support in 0.3.1.
 
 ### Normalized Dataset
 
-`normalizeDataset(dataset)` expects arrays `headers` and `rows`; each row must be a non-array object. It trims header names, substitutes blank header names with `Column_N`, copies row objects, and fills null/undefined values for declared headers with `""`. It returns `{ headers, rows, delimiter }`. Existing row values are not intentionally rewritten and the input object is not mutated. Current adapters already trim/convert their parsed values before normalization.
+`normalizeDataset(dataset)` expects arrays `headers` and `rows`; each row must be a non-array object. It requires at least one header, caps datasets at 1,000 columns and 1,000,000 rows, trims header names, substitutes blank header names with `Column_N`, makes header names unique, copies row properties into null-prototype objects, and fills null/undefined values for declared headers with `""`. It returns `{ headers, rows, delimiter }`. Existing row values are not intentionally rewritten and the input object is not mutated. Current adapters already trim/convert their parsed values before normalization.
 
 `previewRows(rows, limit = 100)` returns a slice; it does not change the dataset.
 
@@ -91,17 +93,65 @@ Missing means `null`, `undefined`, or a value whose string form trims to empty. 
 - `renderTable` previews up to 100 rows. Generated row labels are presentation IDs; selected chart records can use a detected identifier column or generated row IDs.
 - `createProjectSnapshot(state, layout)` includes project metadata, mode, active source id, layout, and sources. IndexedDB database `orbe-local`, store `projects`, is the primary store. `storage.js` uses the `orbe-local-fallback-project` LocalStorage key if IndexedDB operations fail. Restore selects the latest `updatedAt` project; there is no project chooser.
 - Workspace widths and visibility use the separate `orbe-workspace-layout` LocalStorage key.
-- The app exports a `.orbe.json` snapshot, but there is no project-file import workflow. Restoring is automatic from local persistence.
+- The app exports and imports `.orbe.json` snapshots. Project format is `ORBE_PROJECT` version 1. Import is limited to 80 MB and 100 sources; it validates metadata, source IDs/types, and image data URLs, rebuilds tabular datasets and analysis from their original text, then restores mode, experiment settings, and workspace layout. The app confirms before replacing a non-empty workspace. Local startup still restores the latest autosaved project automatically; there is no multi-project chooser.
 - `js/modules/csv.js` preserves the historical exports `parseCSV(text)`, `parseJSON(text)`, `parseStructuredTXT(text)`, `analyzeDataset(dataset)`, and `previewRows(rows, limit?)`. Its parser facade can dispatch JSON/TXT-looking text for older callers. Do not change these signatures without an explicit compatibility migration.
 
 ## Implemented, Limited, And Planned
 
 **Implemented in 0.3.1:** local file intake for CSV/JSON/structured TXT and images; adapter registry; normalization; heuristic six-type classification with evidence/confidence; numeric/categorical/boolean/temporal descriptive statistics; Inspector presentation; SVG bar/line charts; IndexedDB/LocalStorage project/layout persistence.
 
-**Limitations:** no automated test suite is configured; analysis is synchronous; no Web Worker or large-dataset benchmark; no manual type override; generic fallback statistics for `identifier`/`text` without a tailored Inspector view; chart aggregation remains duplicated outside the Analysis Engine; date parsing is intentionally conservative; chart parsing can differ from statistical parsing.
+**Limitations:** initial Node built-in regression tests cover import, normalization, project IO, and Experiment core, but they are not browser/UI tests; analysis is synchronous; no Web Worker or large-dataset benchmark; no manual type override; generic fallback statistics for `identifier`/`text` without a tailored Inspector view; chart aggregation remains duplicated outside the Analysis Engine; date parsing is intentionally conservative; chart parsing can differ from statistical parsing.
 
-**Experiment 0.4.0 beta (partial):** Live Mapping for X/Y/size/color, Canvas 2D Particle Field, explicit numeric interpretation for eligible categorical columns, seeded jitter, render limits, diagnostics, and experiment-spec persistence in project snapshots. The beta does not yet include a generator library, full transformation authoring UI, point-level selection, or browser-level automated tests.\n\n**Planned, not implemented:** data-quality checks (duplicates, incomplete rows, format inconsistencies, IQR outlier observations); relationship analysis (Pearson, category comparison, associations, temporal trends); XLSX adapter; manual Discovery type overrides; additional Experiment generators and transformations; Image Lab/Text Lab; Composition Studio. Do not describe these as existing capabilities.
+**Experiment 0.4.0 beta (partial):** Live Mapping for X/Y/size/color, Canvas 2D Particle Field, explicit numeric interpretation for eligible categorical columns, seeded jitter, render limits, diagnostics, and experiment-spec persistence in project snapshots. The beta does not yet include a generator library, full transformation authoring UI, point-level selection, or browser-level automated tests.
+
+**Planned, not implemented:** data-quality checks (duplicates, incomplete rows, format inconsistencies, IQR outlier observations); relationship analysis (Pearson, category comparison, associations, temporal trends); XLSX adapter; manual Discovery type overrides; additional Experiment generators and transformations; Image Lab/Text Lab; Composition Studio. Do not describe these as existing capabilities.
 
 ## Next Development Direction
 
-The 0.3.1 Discovery baseline remains feature-frozen. Experiment 0.4.0 is under active beta development as **Data as Material**. The initial beta focuses on Live Mapping and Particle Field before expanding generators or Composition.
+Discovery 0.3.1 remains feature-frozen. Experiment 0.4.0 remains a partial beta under **Data as Material**. Current work is Stabilization 0.4.0: guided onboarding, responsive behavior, robust intake, portable project import, and regression coverage before expanding generators or Composition.
+
+## Stabilization 0.4.0 contracts
+
+### File intake and normalization
+
+- Text/tabular files are limited to 50 MiB; image files are limited to 20 MiB. Limits are checked before reading file contents.
+- CSV and TSV share the CSV adapter. Delimiter detection considers a short sample of non-empty lines and supports comma, semicolon, and tab.
+- CSV fields support quoted delimiters, escaped double quotes, and newlines inside quoted fields. Malformed quote placement and extra cells are errors. Short rows are padded with empty strings.
+- Header names are trimmed, blank names become `Column_N`, and duplicate names receive deterministic suffixes. This prevents silent object-key overwrites.
+- JSON accepts a non-empty array of objects or an object containing such an array. Headers are the union of keys in first-seen order. Nested objects and arrays are stored as JSON text; null/missing values become empty strings.
+- Normalization requires at least one header and caps a dataset at 1,000 columns and 1,000,000 rows. Row copies use null prototypes so special property names such as `__proto__` cannot mutate the row object's prototype.
+- The adapter compatibility facade in `csv.js` remains unchanged: `parseCSV`, `parseJSON`, `parseStructuredTXT`, `analyzeDataset`, and `previewRows`.
+
+### Portable project IO
+
+- `project-io.js` exports `readProjectFile(file)` and `hydrateProjectPayload(payload)`.
+- The accepted envelope is `{ format: "ORBE_PROJECT", version: 1, id, name, updatedAt, mode, activeSourceId, experimentSpec, layout, sources }`.
+- Project files are limited to 80 MiB and 100 sources. Each embedded tabular source is limited to 50 MiB of text and each image data URL to approximately 20 MiB of original image content. Source IDs must be unique; source names and types are validated.
+- Tabular sources must include their original text. Import parses that text using the compatibility facade and rebuilds the analysis result instead of trusting imported analysis values.
+- Image sources must contain an image data URL with an allowed image MIME type and base64 payload. Arbitrary script/data URLs are rejected.
+- Unsupported mode values fall back to Discovery. Malformed experiment metadata is discarded or normalized so the UI does not dereference missing channels or transformation parameters.
+- The application asks for confirmation before replacing a non-empty workspace. It restores source selection, active mode, experiment spec, and workspace panel widths/visibility, then persists the imported project locally.
+- Export includes each source's adapter format. Older project exports without a format field infer it from the parsed dataset delimiter.
+
+### Local storage and workspace recovery
+
+- IndexedDB writes close the database connection on completion, error, or abort. If IndexedDB is unavailable or fails, project writes use the LocalStorage fallback. If both stores fail, the error is surfaced.
+- Latest-project restore filters invalid timestamps and falls back to the LocalStorage snapshot when IndexedDB is unavailable or empty.
+- Workspace layout parsing is guarded against malformed LocalStorage JSON. Panel widths are clamped, and `setLayout(layout)` applies imported/saved dimensions and visibility through the workspace controller.
+- Panel pointer resizing also listens for `pointercancel` so a canceled gesture cannot leave a handle stuck in its dragging state.
+
+### Guided tutorial and responsive behavior
+
+- The guided tutorial starts after local project restoration and can be replayed from the header or welcome guide.
+- The first-run tour contains 10 steps. It highlights real controls, moves into Experiment for the relevant steps, and optionally loads the bundled sample dataset. The tour advances from the sample action only after the app dispatches a successful-source-import event.
+- Completing the tour and dismissing/skipping it are stored as separate states. Manual replay always remains available.
+- Spotlight/card positioning responds to resize and Visual Viewport changes; the card is bounded to the available viewport and restores focus when dismissed.
+- Responsive CSS provides mobile panel drawers, compact mode navigation, smaller content/control layouts, and a mobile-safe tutorial card. These changes require real browser and device validation before release.
+
+### Regression tests
+
+- Tests use Node's built-in `node:test` and `node:assert/strict`; no external test dependency is required. `.github/workflows/experiment-core.yml` runs these tests and JavaScript syntax checks on the stabilization branch and pull requests.
+- Current test files: `tests/csv-import.test.js`, `tests/json-import.test.js`, `tests/normalization.test.js`, `tests/source-engine.test.js`, `tests/project-io.test.js`, and `js/modules/experiment/experiment-core.test.js`.
+- Run from the repository root:
+  `node --experimental-default-type=module --test tests/*.test.js js/modules/experiment/experiment-core.test.js`
+- Latest recorded GitHub Actions run: 33 tests passed, 0 failed, and all JavaScript syntax checks passed. Browser integration, keyboard-only walkthrough, and responsive device checks remain pending.
