@@ -155,3 +155,12 @@ Discovery 0.3.1 remains feature-frozen. Experiment 0.4.0 remains a partial beta 
 - Run from the repository root:
   `node --experimental-default-type=module --test tests/*.test.js js/modules/experiment/experiment-core.test.js`
 - Latest recorded GitHub Actions run: 33 tests passed, 0 failed, and all JavaScript syntax checks passed. Browser integration, keyboard-only walkthrough, and responsive device checks remain pending.
+
+
+### Mobile tutorial viewport regression fix
+
+- The welcome step has no spotlight target, so its card is positioned from measured dimensions and centered with pixel coordinates inside the current visual viewport; it no longer relies on `left: 50%` plus a CSS transform.
+- The tutorial card width is explicitly capped at the smaller of 390 px and the viewport width minus side margins. This prevents a card wider than a narrow mobile viewport.
+- The card entrance keyframes animate opacity only. They must not animate `transform`, because JavaScript owns the card's final position for both the welcome and spotlight-target steps.
+- On viewport resize, the existing visualViewport listeners recalculate the card's dimensions and position.
+- Manual testing in mobile Safari/Chrome/Brave is still required, including first-run intro, targeted steps, orientation changes, and browser chrome/viewport resizing.
