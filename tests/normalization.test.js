@@ -10,9 +10,13 @@ test("normalizes rows without changing the input", () => {
 });
 
 test("protects special object keys and creates unique headers", () => {
+    const row = Object.create(null);
+    row.__proto__ = "safe";
+    row.value = 1;
+    row.value_2 = 2;
     const normalized = normalizeDataset({
         headers: ["__proto__", "value", "value"],
-        rows: [{ "__proto__": "safe", value: 1, value_2: 2 }]
+        rows: [row]
     });
     assert.deepEqual(normalized.headers, ["__proto__", "value", "value_2"]);
     assert.equal(Object.getPrototypeOf(normalized.rows[0]), null);
