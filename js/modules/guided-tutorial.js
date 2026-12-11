@@ -188,6 +188,7 @@ export function initGuidedTutorial() {
     }
 
     function finish(outcome = "dismissed") {
+        waitingForDemo = false;
         active = false;
         root.classList.add("hidden");
         root.setAttribute("aria-hidden", "true");
@@ -214,6 +215,7 @@ export function initGuidedTutorial() {
     }
 
     function next() {
+        waitingForDemo = false;
         if (currentStep >= steps.length - 1) {
             finish("complete");
             return;
@@ -223,6 +225,7 @@ export function initGuidedTutorial() {
     }
 
     function previous() {
+        waitingForDemo = false;
         if (currentStep <= 0) return;
         currentStep -= 1;
         renderStep();
