@@ -1,21 +1,23 @@
 function detectDelimiter(text) {
     const candidates = [",", ";", "\t"];
-    const lines = text.split(/\r?\n/).filter(line => line.trim()).slice(0, 8);
-    if (!lines.length) return ",";
     const score = delimiter => {
-        const counts = lines.map(line => {
-            let quoted = false, count = 0;
-            for (let i = 0; i < line.length; i++) {
-                if (line[i] === '"' && line[i + 1] === '"' && quoted) { i++; continue; }
-                if (line[i] === '"') quoted = !quoted;
-                else if (line[i] === delimiter && !quoted) count++;
+        const counts = [];
+        let quoted = false, count = 0;
+        for (let i = 0; i < text.length && counts.length < 8; i++) {
+            const char = text[i], next = text[i + 1];
+            if (char === '"' && quoted && next === '"') { i++; continue; }
+            if (char === '"') { quoted = !quoted; continue; }
+            if (!quoted && char === delimiter) { count++; continue; }
+            if (!quoted && (char === "\n" || char === "\r")) {
+                if (count > 0) counts.push(count);
+                count = 0;
+                if (char === "\r" && next === "\n") i++;
             }
-            return count;
-        });
-        const nonZero = counts.filter(count => count > 0);
-        if (!nonZero.length) return -1;
+        }
+        if (count > 0 && counts.length < 8) counts.push(count);
+        if (!counts.length) return -1;
         const frequency = new Map();
-        for (const count of nonZero) frequency.set(count, (frequency.get(count) ?? 0) + 1);
+        for (const value of counts) frequency.set(value, (frequency.get(value) ?? 0) + 1);
         const [mode, occurrences] = [...frequency.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
         return occurrences * 100 + mode;
     };
