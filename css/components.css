@@ -516,6 +516,7 @@ body.guided-tour-active { overflow: hidden; }
     .canvas-content { -webkit-overflow-scrolling: touch; }
 }
 @media (max-width: 380px) {
+    .topbar-actions .tutorial-launch-button { display: none; }
     .topbar-actions .project-import-top-button { padding: 7px 6px; font-size: 6px; }
     .guided-tour-card { width: calc(100vw - 16px); padding: 13px; }
     .guided-tour-meta { gap: 6px; flex-wrap: wrap; }
