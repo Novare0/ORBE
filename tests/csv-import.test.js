@@ -34,3 +34,8 @@ test("rejects empty files and header-only files", () => {
     assert.throws(() => parseCSV("  "), /vacío/i);
     assert.throws(() => parseCSV("name,score"), /solo contiene encabezados/i);
 });
+
+test("accepts whitespace before a quoted field", () => {
+    const parsed = parseCSV('name,note\nAda,  "hello world"');
+    assert.equal(parsed.rows[0].note, "hello world");
+});
