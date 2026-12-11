@@ -195,7 +195,8 @@ function bootORBE() {
             if (!response.ok) throw new Error("The sample dataset could not be loaded.");
             const sampleText = await response.text();
             const sampleFile = new File([sampleText], "orbe-starter-dataset.csv", { type: "text/csv" });
-            await processImportedFiles([sampleFile]);
+            const importedCount = await processImportedFiles([sampleFile]);
+            if (!importedCount) throw new Error("The sample dataset could not be imported.");
             setStatus("EXAMPLE READY · EXPLORE THE DATASET");
         } catch (error) {
             reportError("LOADING SAMPLE DATASET", error);
@@ -247,6 +248,7 @@ function bootORBE() {
         if (importedCount > 0) {
             document.dispatchEvent(new CustomEvent("orbe:sources-imported", { detail: { count: importedCount } }));
         }
+        return importedCount;
     }
 
     $("#fileInput")?.addEventListener("change", async event => {
