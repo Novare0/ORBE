@@ -50,7 +50,7 @@ export function parseCSV(input) {
             else cell += char;
             continue;
         }
-        if (char === '"' && cell.length === 0) { quoted = true; continue; }
+        if (char === '"' && cell.trim() === "") { cell = ""; quoted = true; continue; }
         if (char === '"' && cell.length > 0) throw new Error(`Comillas inesperadas cerca del carácter ${i + 1}.`);
         if (afterQuote && char !== delimiter && char !== "\r" && char !== "\n" && !/\s/.test(char)) {
             throw new Error(`Hay contenido inesperado después de una comilla en el carácter ${i + 1}.`);
