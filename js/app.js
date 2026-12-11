@@ -199,6 +199,7 @@ function bootORBE() {
             setStatus("EXAMPLE READY · EXPLORE THE DATASET");
         } catch (error) {
             reportError("LOADING SAMPLE DATASET", error);
+            document.dispatchEvent(new CustomEvent("orbe:source-import-failed"));
         }
     }
 
@@ -213,6 +214,7 @@ function bootORBE() {
     async function processImportedFiles(fileList) {
         const files = [...(fileList || [])];
         if (!files.length) return;
+        let importedCount = 0;
 
         for (const file of files) {
             try {
@@ -225,6 +227,7 @@ function bootORBE() {
                 }
 
                 state.sources.push(source);
+                importedCount += 1;
                 addSource(source);
                 if (source.type === "image") {
                     openImage(source);
@@ -241,6 +244,9 @@ function bootORBE() {
             }
         }
         scheduleAutosave();
+        if (importedCount > 0) {
+            document.dispatchEvent(new CustomEvent("orbe:sources-imported", { detail: { count: importedCount } }));
+        }
     }
 
     $("#fileInput")?.addEventListener("change", async event => {
