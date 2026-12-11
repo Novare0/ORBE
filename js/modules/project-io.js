@@ -72,7 +72,7 @@ export function hydrateProjectPayload(payload) {
         ? {
             ...rawSpec,
             channels: Object.fromEntries(["x", "y", "size", "color"].map(key => [key, isRecord(rawSpec.channels[key]) ? rawSpec.channels[key] : null])),
-            transformations: rawSpec.transformations.filter(isRecord)
+            transformations: rawSpec.transformations.filter(isRecord).map(step => ({ ...step, params: isRecord(step.params) ? step.params : {} }))
         }
         : null;
 
