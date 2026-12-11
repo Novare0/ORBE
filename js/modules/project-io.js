@@ -60,14 +60,21 @@ export function hydrateProjectPayload(payload) {
         return { id, name, type: "csv", format, text: item.text, dataset, analysis };
     });
 
-    const id = typeof payload.id === "string" && payload.id.trim() ? payload.id : crypto.randomUUID();
+    const id = typeof payload.id === "string" && payload.id.trim() ? payload.id.trim().slice(0, 120) : crypto.randomUUID();
     const name = typeof payload.name === "string" && payload.name.trim()
         ? payload.name.trim().slice(0, 120)
         : "IMPORTED_PROJECT";
     const mode = VALID_MODES.has(payload.mode) ? payload.mode : "discovery";
     const activeSourceId = ids.has(payload.activeSourceId) ? payload.activeSourceId : null;
     const layout = isRecord(payload.layout) ? payload.layout : null;
-    const experimentSpec = isRecord(payload.experimentSpec) ? payload.experimentSpec : null;
+    const rawSpec = payload.experimentSpec;
+    const experimentSpec = isRecord(rawSpec) && isRecord(rawSpec.channels) && Array.isArray(rawSpec.transformations)
+        ? {
+            ...rawSpec,
+            channels: Object.fromEntries(["x", "y", "size", "color"].map(key => [key, isRecord(rawSpec.channels[key]) ? rawSpec.channels[key] : null])),
+            transformations: rawSpec.transformations.filter(isRecord)
+        }
+        : null;
 
     return {
         id, name, updatedAt: Date.now(), mode, activeSourceId,
