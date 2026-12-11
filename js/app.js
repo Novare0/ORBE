@@ -7,6 +7,7 @@ import { renderColumnAnalysis } from "./modules/analysis-view.js";
 import { evaluateExperiment } from "./modules/experiment/experiment-engine.js";
 import { renderParticleField, resetParticleFieldView } from "./modules/experiment/particle-field.js";
 import { initGuidedTutorial } from "./modules/guided-tutorial.js";
+import { readProjectFile } from "./modules/project-io.js";
 
 const ORBE_VERSION = "0.4.0-beta.1";
 
@@ -686,6 +687,24 @@ function bootORBE() {
         }
     }
     $("#saveProjectButton").addEventListener("click", () => saveCurrentProject(false));
+    document.addEventListener("click", event => {
+        if (event.target.closest("#importProjectButton")) $("#projectFileInput")?.click();
+    });
+    $("#projectFileInput")?.addEventListener("change", async event => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file) return;
+        try {
+            const imported = await readProjectFile(file);
+            if (state.sources.length && !window.confirm("Importar este proyecto reemplazará el espacio de trabajo actual. ¿Continuar?")) return;
+            mountProject(imported);
+            await persistProject(state, workspace.getLayout());
+            $("#saveStatus").textContent = "SAVED";
+            setStatus("PROJECT IMPORTED · " + imported.name.toUpperCase());
+        } catch (error) {
+            reportError("IMPORTING ORBE PROJECT", error);
+        }
+    });
     $("#exportButton").addEventListener("click", () => {
         const payload = {
             format: "ORBE_PROJECT", version: 1,
@@ -694,7 +713,7 @@ function bootORBE() {
             experimentSpec: state.experimentSpec,
             layout: workspace.getLayout(),
             sources: state.sources.map(source => ({
-                id: source.id, name: source.name, type: source.type,
+                id: source.id, name: source.name, type: source.type, format: source.format ?? null,
                 text: source.text ?? null, dataUrl: source.dataUrl ?? null
             }))
         };
@@ -702,45 +721,61 @@ function bootORBE() {
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement("a");
         anchor.href = url; anchor.download = `${state.projectName}.orbe.json`; anchor.click();
-        URL.revokeObjectURL(url);
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         setStatus("PROJECT EXPORTED");
     });
+
+    function mountProject(saved) {
+        state.projectId = saved.id || crypto.randomUUID();
+        setProjectName(saved.name || "IMPORTED_PROJECT");
+        state.activeMode = ["discovery", "experiment", "composition"].includes(saved.mode) ? saved.mode : "discovery";
+        state.experimentSpec = saved.experimentSpec ?? null;
+        state.experimentResult = null;
+        state.sources = (saved.sources ?? []).map(item => {
+            if (item.type === "csv" && item.text && (!item.dataset || !item.analysis)) {
+                const dataset = parseCSV(item.text);
+                return { ...item, dataset, analysis: analyzeDataset(dataset) };
+            }
+            return item;
+        });
+        state.activeSourceId = saved.activeSourceId ?? null;
+
+        const sourceList = $("#sourceList");
+        if (sourceList) {
+            sourceList.replaceChildren();
+            sourceList.className = state.sources.length ? "source-list" : "empty-sources";
+            if (!state.sources.length) {
+                sourceList.innerHTML = '<span class="empty-icon">◇</span><p>No sources imported.</p><span>Import an image or dataset to begin.</span>';
+            } else {
+                state.sources.forEach(addSource);
+            }
+        }
+        document.querySelectorAll(".context-tab").forEach(button => {
+            button.classList.toggle("active", button.dataset.mode === state.activeMode);
+        });
+        if (saved.layout) {
+            localStorage.setItem("orbe-workspace-layout", JSON.stringify(saved.layout));
+            workspace.apply();
+            syncPanelToggleButtons();
+        }
+        const active = state.sources.find(source => source.id === state.activeSourceId)
+            ?? state.sources.find(source => source.type === "csv")
+            ?? state.sources[0];
+        state.activeSourceId = active?.id ?? null;
+        if (active?.type === "csv") openDataset(active);
+        else if (active?.type === "image" && active.dataUrl) openImage(active);
+        else showWelcome();
+        activateMode(state.activeMode);
+        $("#saveStatus").textContent = "SAVED";
+    }
 
     async function restoreProject() {
         try {
             const saved = await restoreLatest();
-            if (!saved) return;
-            state.projectId = saved.id;
-            setProjectName(saved.name);
-            state.activeMode = saved.mode ?? "discovery";
-            state.experimentSpec = saved.experimentSpec ?? null;
-            document.querySelectorAll(".context-tab").forEach(button => {
-                button.classList.toggle("active", button.dataset.mode === state.activeMode);
-            });
-            for (const item of saved.sources ?? []) {
-                const source = item;
-                if (source.type === "csv" && source.text) {
-                    source.dataset = parseCSV(source.text);
-                    source.analysis = analyzeDataset(source.dataset);
-                    source.format ??= source.dataset.delimiter === "json" ? "json" : source.dataset.delimiter === "txt" ? "txt" : "csv";
-                }
-                state.sources.push(source);
-                addSource(source);
-            }
-            if (saved.layout) {
-                localStorage.setItem("orbe-workspace-layout", JSON.stringify(saved.layout));
-                workspace.apply();
-            }
-            const active = state.sources.find(source => source.id === saved.activeSourceId)
-                ?? state.sources.find(source => source.type === "csv")
-                ?? state.sources[0];
-            if (active?.type === "csv") openDataset(active);
-            else if (active?.type === "image" && active.dataUrl) openImage(active);
-            activateMode(state.activeMode);
-            $("#saveStatus").textContent = "SAVED";
-            setStatus("PROJECT RESTORED");
+            if (saved) mountProject(saved);
         } catch (error) {
             console.warn("No se pudo restaurar el proyecto:", error);
+            setStatus("RESTORE FAILED · CHECK LOCAL PROJECT");
         }
     }
 
