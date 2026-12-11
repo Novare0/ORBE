@@ -732,9 +732,11 @@ function bootORBE() {
         state.experimentSpec = saved.experimentSpec ?? null;
         state.experimentResult = null;
         state.sources = (saved.sources ?? []).map(item => {
-            if (item.type === "csv" && item.text && (!item.dataset || !item.analysis)) {
-                const dataset = parseCSV(item.text);
-                return { ...item, dataset, analysis: analyzeDataset(dataset) };
+            if (item.type === "csv" && item.text) {
+                const dataset = item.dataset ?? parseCSV(item.text);
+                const analysis = item.analysis ?? analyzeDataset(dataset);
+                const format = item.format ?? (dataset.delimiter === "json" ? "json" : dataset.delimiter === "txt" ? "txt" : "csv");
+                return { ...item, format, dataset, analysis };
             }
             return item;
         });
