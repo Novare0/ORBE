@@ -1,4 +1,4 @@
-const STORAGE_KEY = "orbe-guided-tour-v1";
+const STORAGE_KEY = "orbe-guided-tour-v2";
 
 export function initGuidedTutorial() {
     const root = document.querySelector("#guidedTour");
