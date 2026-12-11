@@ -121,13 +121,17 @@ export function initGuidedTutorial() {
         const viewportWidth = window.visualViewport?.width ?? window.innerWidth;
         const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
         const margin = 12;
-        card.style.maxHeight = Math.max(180, viewportHeight - margin * 2) + "px";
+        card.style.width = Math.max(0, Math.min(390, viewportWidth - margin * 2)) + "px";
+        card.style.maxHeight = Math.max(160, viewportHeight - margin * 2) + "px";
+        card.style.transform = "none";
         if (!target) {
             root.classList.add("guided-tour-intro");
             spotlight.hidden = true;
-            card.style.left = "50%";
-            card.style.top = "50%";
-            card.style.transform = "translate(-50%, -50%)";
+            const cardRect = card.getBoundingClientRect();
+            const left = Math.max(margin, (viewportWidth - cardRect.width) / 2);
+            const top = Math.max(margin, (viewportHeight - cardRect.height) / 2);
+            card.style.left = left + "px";
+            card.style.top = top + "px";
             return;
         }
 

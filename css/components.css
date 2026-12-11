@@ -463,7 +463,7 @@ tr:hover td { background: #ffffff08; }
 .guided-tour-next:hover { background: #D4B9FF; transform: translateY(-1px); }
 .guided-tour-next span { margin-left: 9px; }
 body.guided-tour-active { overflow: hidden; }
-@keyframes guided-card-enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes guided-card-enter { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 700px) {
     .guided-tour-card { width: calc(100vw - 24px); padding: 17px; }
     .guided-tour-card h2 { font-size: 23px; }
@@ -541,4 +541,12 @@ body.guided-tour-active { overflow: hidden; }
 .guided-tour-demo[hidden] { display: none !important; }
 @media (max-width: 700px) {
     .guided-tour-demo { min-height: 42px; width: 100%; justify-content: center; }
+}
+
+
+/* Mobile tutorial: never let the intro animation override JS viewport placement. */
+.guided-tour-card { max-width: calc(100vw - 24px); min-width: 0; overflow-wrap: anywhere; }
+.guided-tour-card h2, .guided-tour-card > p:not(.guided-tour-kicker) { max-width: 100%; }
+@media (max-width: 380px) {
+    .guided-tour-card { max-width: calc(100vw - 16px); }
 }
