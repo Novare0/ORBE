@@ -14,6 +14,7 @@ export function initGuidedTutorial() {
     const backButton = root.querySelector("#guidedTourBack");
     const nextButton = root.querySelector("#guidedTourNext");
     const skipButton = root.querySelector("#guidedTourSkip");
+    const demoButton = root.querySelector("#guidedTourDemo");
     const closeButton = root.querySelector("#guidedTourClose");
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -34,7 +35,8 @@ export function initGuidedTutorial() {
         {
             kicker: "01 / BRING YOUR MATERIAL",
             title: "Primero, trae algo que explorar.",
-            description: "Importa un CSV, JSON, TXT estructurado o una imagen. También puedes arrastrar un archivo al área central. ¿No tienes uno a mano? Prueba el dataset de ejemplo.",
+            description: "Importa un CSV, JSON, TXT estructurado o una imagen. También puedes arrastrar un archivo al área central. Si quieres aprender con un conjunto preparado, puedes cargar el ejemplo y continuar con él.",
+            demoAction: true,
             target: () => {
                 const actions = document.querySelector("#welcomeActions");
                 return isVisible(actions) ? actions : document.querySelector("#openExplorerPanel");
@@ -103,6 +105,7 @@ export function initGuidedTutorial() {
     let active = false;
     let resizeFrame = 0;
     let previousFocus = null;
+    let waitingForDemo = false;
 
     function resolveTarget(step) {
         const target = typeof step.target === "function" ? step.target() : step.target;
@@ -163,6 +166,13 @@ export function initGuidedTutorial() {
         kicker.textContent = step.kicker;
         title.textContent = step.title;
         description.textContent = step.description;
+        const hasNoActiveDataset = document.querySelector("#dataView")?.classList.contains("hidden")
+            && document.querySelector("#experimentView")?.classList.contains("hidden");
+        if (demoButton) {
+            demoButton.hidden = !(step.demoAction && hasNoActiveDataset);
+            demoButton.disabled = false;
+            demoButton.textContent = "TRY THE SAMPLE DATA ↗";
+        }
         stepLabel.textContent = "STEP " + String(currentStep + 1).padStart(2, "0") + " / " + String(steps.length).padStart(2, "0");
         progress.style.width = ((currentStep + 1) / steps.length * 100) + "%";
         backButton.disabled = currentStep === 0;
@@ -219,6 +229,27 @@ export function initGuidedTutorial() {
 
     nextButton.addEventListener("click", next);
     backButton.addEventListener("click", previous);
+    demoButton?.addEventListener("click", () => {
+        if (waitingForDemo) return;
+        const sampleButton = document.querySelector("#loadSampleButton");
+        if (!sampleButton) return;
+        waitingForDemo = true;
+        demoButton.disabled = true;
+        demoButton.textContent = "LOADING SAMPLE…";
+        sampleButton.click();
+    });
+    document.addEventListener("orbe:sources-imported", () => {
+        if (!waitingForDemo) return;
+        waitingForDemo = false;
+        next();
+    });
+    document.addEventListener("orbe:source-import-failed", () => {
+        waitingForDemo = false;
+        if (demoButton) {
+            demoButton.disabled = false;
+            demoButton.textContent = "TRY AGAIN ↻";
+        }
+    });
     skipButton.addEventListener("click", () => finish("dismissed"));
     closeButton.addEventListener("click", () => finish("dismissed"));
 
