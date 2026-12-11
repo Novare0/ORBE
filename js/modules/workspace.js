@@ -90,6 +90,18 @@ export function initWorkspace({ explorer, inspector, handles, onChange }) {
             visibility[side] = Boolean(value); apply();
         },
         reset() { widths = { explorer: 245, inspector: 275 }; visibility = { explorer: false, inspector: false }; apply(); },
+        setLayout(layout) {
+            if (!layout || typeof layout !== "object" || Array.isArray(layout)) return;
+            widths = {
+                explorer: clamp(layout.explorer ?? widths.explorer, 180, 420),
+                inspector: clamp(layout.inspector ?? widths.inspector, 180, 420)
+            };
+            visibility = {
+                explorer: layout.explorerVisible === true,
+                inspector: layout.inspectorVisible === true
+            };
+            apply();
+        },
         getLayout() { return { ...widths, explorerVisible: visibility.explorer, inspectorVisible: visibility.inspector }; }
     };
 }
