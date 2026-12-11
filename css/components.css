@@ -481,3 +481,44 @@ body.guided-tour-active { overflow: hidden; }
 .tutorial-launch-button { width: 30px; height: 30px; padding: 0; border: 1px solid var(--color-border-active); color: var(--color-cyan); font: 11px var(--font-mono); }
 .tutorial-launch-button:hover { border-color: var(--color-cyan); color: var(--color-text); }
 @media (max-width: 700px) { .topbar-actions .tutorial-launch-button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; } }
+
+
+/* 0.4.0 stabilization — project import and guided-tour viewport safety */
+.project-import-top-button {
+    padding: 8px 10px;
+    border: 1px solid var(--color-border-active);
+    color: var(--color-cyan);
+    font: 8px var(--font-mono);
+    letter-spacing: .04em;
+}
+.project-import-top-button:hover { border-color: var(--color-cyan); color: var(--color-text); }
+.guided-tour-card {
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-violet-muted) transparent;
+}
+.guided-tour-card button { touch-action: manipulation; }
+@media (max-width: 700px) {
+    .topbar-actions .project-import-top-button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 34px;
+        padding: 7px 8px;
+        font-size: 7px;
+    }
+    .guided-tour-card {
+        width: calc(100vw - 24px);
+        max-height: calc(100dvh - 24px);
+        padding: 15px;
+    }
+    .guided-tour-footer { flex-wrap: wrap; }
+    .guided-tour-skip, .guided-tour-back, .guided-tour-next { min-height: 42px; }
+    .canvas-content { -webkit-overflow-scrolling: touch; }
+}
+@media (max-width: 380px) {
+    .topbar-actions .project-import-top-button { padding: 7px 6px; font-size: 6px; }
+    .guided-tour-card { width: calc(100vw - 16px); padding: 13px; }
+    .guided-tour-meta { gap: 6px; flex-wrap: wrap; }
+    .guided-tour-footer { align-items: stretch; }
+    .guided-tour-skip { font-size: 7px; }
+}
