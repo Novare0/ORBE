@@ -6,6 +6,7 @@ import { persistProject, restoreLatest } from "./modules/projects.js";
 import { renderColumnAnalysis } from "./modules/analysis-view.js";
 import { evaluateExperiment } from "./modules/experiment/experiment-engine.js";
 import { renderParticleField, resetParticleFieldView } from "./modules/experiment/particle-field.js";
+import { initGuidedTutorial } from "./modules/guided-tutorial.js";
 
 const ORBE_VERSION = "0.4.0-beta.1";
 
@@ -201,15 +202,7 @@ function bootORBE() {
     }
 
     document.addEventListener("click", event => {
-        if (event.target.closest("#loadSampleButton") || event.target.closest("#tutorialTrySampleButton")) {
-            $("#tutorialDialog")?.close();
-            loadSampleDataset();
-        }
-        if (event.target.closest("#openTutorialButton")) $("#tutorialDialog")?.showModal();
-        if (event.target.closest("#closeTutorialButton")) $("#tutorialDialog")?.close();
-    });
-    $("#tutorialDialog")?.addEventListener("click", event => {
-        if (event.target === $("#tutorialDialog")) $("#tutorialDialog").close();
+        if (event.target.closest("#loadSampleButton")) loadSampleDataset();
     });
     $("#addSource")?.addEventListener("click", openFileDialog);
     $("#sourceList")?.addEventListener("click", event => {
@@ -754,7 +747,10 @@ function bootORBE() {
     updateZoom();
     workspace.apply();
     syncPanelToggleButtons();
-    restoreProject();
+    const guidedTutorial = initGuidedTutorial();
+    restoreProject().finally(() => {
+        window.setTimeout(() => guidedTutorial.startIfNeeded(), 320);
+    });
     setStatus("SYSTEM READY");
     console.log(`ORBE ${ORBE_VERSION} initialized.`);
 }
