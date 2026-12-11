@@ -48,7 +48,7 @@ export function hydrateProjectPayload(payload) {
         const name = requireString(item.name, `sources[${index}].name`);
         if (item.type === "image") {
             if (typeof item.dataUrl !== "string" || item.dataUrl.length > MAX_IMAGE_DATA_URL_CHARS || !IMAGE_DATA_URL.test(item.dataUrl)) {
-                throw new Error(`La imagen «${name}» no contiene datos válidos o supera el límite de 20 MB.`);
+                throw new Error(`La imagen «${name}» no contiene datos de imagen válidos o supera el límite de 20 MB.`);
             }
             return { id, name, type: "image", dataUrl: item.dataUrl };
         }
