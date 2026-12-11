@@ -1,6 +1,8 @@
 import { parseCSV, analyzeDataset } from "./csv.js";
 
 const MAX_PROJECT_BYTES = 80 * 1024 * 1024;
+const MAX_TEXT_SOURCE_CHARS = 50 * 1024 * 1024;
+const MAX_IMAGE_DATA_URL_CHARS = 28 * 1024 * 1024;
 const IMAGE_DATA_URL = /^data:image\/(?:png|jpeg|gif|webp|svg\+xml|bmp|avif);base64,[a-z0-9+/=\s]+$/i;
 const VALID_MODES = new Set(["discovery", "experiment", "composition"]);
 
@@ -45,13 +47,16 @@ export function hydrateProjectPayload(payload) {
         ids.add(id);
         const name = requireString(item.name, `sources[${index}].name`);
         if (item.type === "image") {
-            if (typeof item.dataUrl !== "string" || !IMAGE_DATA_URL.test(item.dataUrl)) {
-                throw new Error(`La imagen «${name}» no contiene datos de imagen válidos.`);
+            if (typeof item.dataUrl !== "string" || item.dataUrl.length > MAX_IMAGE_DATA_URL_CHARS || !IMAGE_DATA_URL.test(item.dataUrl)) {
+                throw new Error(`La imagen «${name}» no contiene datos válidos o supera el límite de 20 MB.`);
             }
             return { id, name, type: "image", dataUrl: item.dataUrl };
         }
         if (item.type !== "csv" || typeof item.text !== "string" || !item.text.trim()) {
             throw new Error(`La fuente «${name}» no es una imagen ni un dataset de texto válido.`);
+        }
+        if (item.text.length > MAX_TEXT_SOURCE_CHARS) {
+            throw new Error(`El dataset «${name}» supera el límite de 50 MB.`);
         }
         const dataset = parseCSV(item.text);
         const analysis = analyzeDataset(dataset);
