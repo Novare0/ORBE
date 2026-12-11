@@ -73,14 +73,18 @@ export async function saveProject(project) {
 export async function loadLatestProject() {
     try {
         const db = await openDatabase();
-        const stored = await new Promise((resolve, reject) => {
-            const transaction = db.transaction(STORE_NAME, "readonly");
-            const request = transaction.objectStore(STORE_NAME).getAll();
-            request.onsuccess = () => resolve(request.result ?? []);
-            request.onerror = () => reject(request.error ?? new Error("No se pudieron leer los proyectos."));
-            transaction.onabort = () => reject(transaction.error ?? new Error("La lectura fue cancelada."));
-        });
-        db.close();
+        let stored;
+        try {
+            stored = await new Promise((resolve, reject) => {
+                const transaction = db.transaction(STORE_NAME, "readonly");
+                const request = transaction.objectStore(STORE_NAME).getAll();
+                request.onsuccess = () => resolve(request.result ?? []);
+                request.onerror = () => reject(request.error ?? new Error("No se pudieron leer los proyectos."));
+                transaction.onabort = () => reject(transaction.error ?? new Error("La lectura fue cancelada."));
+            });
+        } finally {
+            db.close();
+        }
         const projects = stored.filter(project => project && Number.isFinite(project.updatedAt))
             .sort((a, b) => b.updatedAt - a.updatedAt);
         if (projects.length) return projects[0];
