@@ -170,7 +170,7 @@ Run the current module tests with Node.js:
 node --experimental-default-type=module --test tests/*.test.js js/modules/experiment/experiment-core.test.js
 ~~~
 
-The application itself does not require Node.js to run; Node is only needed for the test suite. The same regression and syntax checks are configured in GitHub Actions at `.github/workflows/orbe-stabilization.yml`.
+The application itself does not require Node.js to run; Node is only needed for the test suite. The same regression and syntax checks are configured in GitHub Actions at `.github/workflows/experiment-core.yml`.
 
 ## Principles
 
