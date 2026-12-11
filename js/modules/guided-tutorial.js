@@ -90,7 +90,7 @@ export function initGuidedTutorial() {
         {
             kicker: "08 / KEEP YOUR WORK",
             title: "Tu trabajo sigue siendo tuyo.",
-            description: "ORBE guarda proyectos localmente en este dispositivo. Exporta un archivo de proyecto para conservar o trasladar tu trabajo. La fuente original permanece intacta.",
+            description: "ORBE guarda proyectos localmente en este dispositivo. Exporta un archivo de proyecto para conservar o trasladar tu trabajo; después puedes importarlo desde el botón IMPORT. La fuente original permanece intacta.",
             target: "#exportButton"
         },
         {
@@ -167,7 +167,8 @@ export function initGuidedTutorial() {
         title.textContent = step.title;
         description.textContent = step.description;
         const hasNoActiveDataset = document.querySelector("#dataView")?.classList.contains("hidden")
-            && document.querySelector("#experimentView")?.classList.contains("hidden");
+            && document.querySelector("#experimentView")?.classList.contains("hidden")
+            && Boolean(document.querySelector("#loadSampleButton"));
         if (demoButton) {
             demoButton.hidden = !(step.demoAction && hasNoActiveDataset);
             demoButton.disabled = false;
