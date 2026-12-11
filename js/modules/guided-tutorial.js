@@ -115,6 +115,7 @@ export function initGuidedTutorial() {
         const target = resolveTarget(step);
 
         if (!target) {
+            root.classList.add("guided-tour-intro");
             spotlight.hidden = true;
             card.style.left = "50%";
             card.style.top = "50%";
@@ -122,6 +123,7 @@ export function initGuidedTutorial() {
             return;
         }
 
+        root.classList.remove("guided-tour-intro");
         const rect = target.getBoundingClientRect();
         const padding = 7;
         spotlight.hidden = false;
@@ -212,7 +214,7 @@ export function initGuidedTutorial() {
     closeButton.addEventListener("click", finish);
 
     document.addEventListener("click", event => {
-        if (event.target.closest("#openTutorialButton")) start(true);
+        if (event.target.closest("#openTutorialButton, #replayTutorialButton")) start(true);
     });
     document.addEventListener("keydown", event => {
         if (!active) return;
