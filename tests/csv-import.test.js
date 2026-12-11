@@ -39,3 +39,10 @@ test("accepts whitespace before a quoted field", () => {
     const parsed = parseCSV('name,note\nAda,  "hello world"');
     assert.equal(parsed.rows[0].note, "hello world");
 });
+
+test("keeps delimiter detection stable across multiline quoted cells", () => {
+    const parsed = parseCSV('name;note;score\nAda;"first line,\nsecond; line";10');
+    assert.equal(parsed.delimiter, ";");
+    assert.equal(parsed.rows[0].note, "first line,\nsecond; line");
+    assert.equal(parsed.rows[0].score, "10");
+});
