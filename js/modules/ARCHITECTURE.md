@@ -126,7 +126,7 @@ Discovery 0.3.1 remains feature-frozen. Experiment 0.4.0 remains a partial beta 
 
 - `project-io.js` exports `readProjectFile(file)` and `hydrateProjectPayload(payload)`.
 - The accepted envelope is `{ format: "ORBE_PROJECT", version: 1, id, name, updatedAt, mode, activeSourceId, experimentSpec, layout, sources }`.
-- Project files are limited to 80 MiB and 100 sources. Source IDs must be unique; source names and types are validated.
+- Project files are limited to 80 MiB and 100 sources. Each embedded tabular source is limited to 50 MiB of text and each image data URL to approximately 20 MiB of original image content. Source IDs must be unique; source names and types are validated.
 - Tabular sources must include their original text. Import parses that text using the compatibility facade and rebuilds the analysis result instead of trusting imported analysis values.
 - Image sources must contain an image data URL with an allowed image MIME type and base64 payload. Arbitrary script/data URLs are rejected.
 - Unsupported mode values fall back to Discovery. Malformed experiment metadata is discarded or normalized so the UI does not dereference missing channels or transformation parameters.
