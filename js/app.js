@@ -754,8 +754,7 @@ function bootORBE() {
             button.classList.toggle("active", button.dataset.mode === state.activeMode);
         });
         if (saved.layout) {
-            localStorage.setItem("orbe-workspace-layout", JSON.stringify(saved.layout));
-            workspace.apply();
+            workspace.setLayout(saved.layout);
             syncPanelToggleButtons();
         }
         const active = state.sources.find(source => source.id === state.activeSourceId)
