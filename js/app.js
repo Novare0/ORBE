@@ -688,7 +688,7 @@ function bootORBE() {
     }
     $("#saveProjectButton").addEventListener("click", () => saveCurrentProject(false));
     document.addEventListener("click", event => {
-        if (event.target.closest("#importProjectButton")) $("#projectFileInput")?.click();
+        if (event.target.closest("#importProjectButton, #importProjectTopButton")) $("#projectFileInput")?.click();
     });
     $("#projectFileInput")?.addEventListener("change", async event => {
         const file = event.target.files?.[0];
