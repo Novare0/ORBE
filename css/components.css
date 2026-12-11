@@ -523,3 +523,22 @@ body.guided-tour-active { overflow: hidden; }
     .guided-tour-footer { align-items: stretch; }
     .guided-tour-skip { font-size: 7px; }
 }
+
+.guided-tour-demo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    margin-top: 16px;
+    padding: 0 12px;
+    border: 1px solid rgba(139,233,253,.45);
+    background: rgba(139,233,253,.07);
+    color: var(--color-cyan);
+    font: 8px var(--font-mono);
+    letter-spacing: .05em;
+}
+.guided-tour-demo:hover { border-color: var(--color-cyan); background: rgba(139,233,253,.13); }
+.guided-tour-demo:disabled { opacity: .6; cursor: progress; }
+.guided-tour-demo[hidden] { display: none !important; }
+@media (max-width: 700px) {
+    .guided-tour-demo { min-height: 42px; width: 100%; justify-content: center; }
+}
