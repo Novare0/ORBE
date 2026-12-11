@@ -154,4 +154,4 @@ Discovery 0.3.1 remains feature-frozen. Experiment 0.4.0 remains a partial beta 
 - Current test files: `tests/csv-import.test.js`, `tests/json-import.test.js`, `tests/normalization.test.js`, `tests/source-engine.test.js`, `tests/project-io.test.js`, and `js/modules/experiment/experiment-core.test.js`.
 - Run from the repository root:
   `node --experimental-default-type=module --test tests/*.test.js js/modules/experiment/experiment-core.test.js`
-- Test execution, browser integration, keyboard-only walkthrough, and responsive device checks must be recorded separately. Do not report them as passed until actually run.
+- Latest recorded GitHub Actions run: 33 tests passed, 0 failed, and all JavaScript syntax checks passed. Browser integration, keyboard-only walkthrough, and responsive device checks remain pending.
