@@ -150,7 +150,7 @@ Discovery 0.3.1 remains feature-frozen. Experiment 0.4.0 remains a partial beta 
 
 ### Regression tests
 
-- Tests use Node's built-in `node:test` and `node:assert/strict`; no external test dependency is required.
+- Tests use Node's built-in `node:test` and `node:assert/strict`; no external test dependency is required. `.github/workflows/orbe-stabilization.yml` runs these tests and JavaScript syntax checks on the stabilization branch and pull requests.
 - Current test files: `tests/csv-import.test.js`, `tests/json-import.test.js`, `tests/normalization.test.js`, `tests/source-engine.test.js`, `tests/project-io.test.js`, and `js/modules/experiment/experiment-core.test.js`.
 - Run from the repository root:
   `node --experimental-default-type=module --test tests/*.test.js js/modules/experiment/experiment-core.test.js`
