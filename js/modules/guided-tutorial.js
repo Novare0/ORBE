@@ -102,6 +102,7 @@ export function initGuidedTutorial() {
     let currentStep = 0;
     let active = false;
     let resizeFrame = 0;
+    let previousFocus = null;
 
     function resolveTarget(step) {
         const target = typeof step.target === "function" ? step.target() : step.target;
@@ -114,6 +115,10 @@ export function initGuidedTutorial() {
         const step = steps[currentStep];
         const target = resolveTarget(step);
 
+        const viewportWidth = window.visualViewport?.width ?? window.innerWidth;
+        const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+        const margin = 12;
+        card.style.maxHeight = Math.max(180, viewportHeight - margin * 2) + "px";
         if (!target) {
             root.classList.add("guided-tour-intro");
             spotlight.hidden = true;
@@ -126,21 +131,22 @@ export function initGuidedTutorial() {
         root.classList.remove("guided-tour-intro");
         const rect = target.getBoundingClientRect();
         const padding = 7;
+        const leftEdge = Math.max(4, Math.min(viewportWidth - 4, rect.left - padding));
+        const topEdge = Math.max(4, Math.min(viewportHeight - 4, rect.top - padding));
         spotlight.hidden = false;
-        spotlight.style.left = Math.max(4, rect.left - padding) + "px";
-        spotlight.style.top = Math.max(4, rect.top - padding) + "px";
-        spotlight.style.width = Math.min(window.innerWidth - 8, rect.width + padding * 2) + "px";
-        spotlight.style.height = Math.min(window.innerHeight - 8, rect.height + padding * 2) + "px";
+        spotlight.style.left = leftEdge + "px";
+        spotlight.style.top = topEdge + "px";
+        spotlight.style.width = Math.max(0, Math.min(viewportWidth - leftEdge - 4, rect.width + padding * 2)) + "px";
+        spotlight.style.height = Math.max(0, Math.min(viewportHeight - topEdge - 4, rect.height + padding * 2)) + "px";
 
         card.style.transform = "none";
         const cardRect = card.getBoundingClientRect();
-        const margin = 14;
         const centeredLeft = rect.left + rect.width / 2 - cardRect.width / 2;
-        const left = Math.max(margin, Math.min(window.innerWidth - cardRect.width - margin, centeredLeft));
-        const roomBelow = window.innerHeight - rect.bottom;
-        const top = roomBelow >= cardRect.height + 24
-            ? rect.bottom + 18
-            : Math.max(margin, rect.top - cardRect.height - 18);
+        const left = Math.max(margin, Math.min(viewportWidth - cardRect.width - margin, centeredLeft));
+        const roomBelow = viewportHeight - rect.bottom;
+        const below = roomBelow >= cardRect.height + 20;
+        const preferredTop = below ? rect.bottom + 14 : rect.top - cardRect.height - 14;
+        const top = Math.max(margin, Math.min(viewportHeight - cardRect.height - margin, preferredTop));
         card.style.left = left + "px";
         card.style.top = top + "px";
     }
@@ -170,22 +176,25 @@ export function initGuidedTutorial() {
         });
     }
 
-    function finish() {
+    function finish(outcome = "dismissed") {
         active = false;
         root.classList.add("hidden");
         root.setAttribute("aria-hidden", "true");
         document.body.classList.remove("guided-tour-active");
-        try { localStorage.setItem(STORAGE_KEY, "complete"); } catch {}
+        try { localStorage.setItem(STORAGE_KEY, outcome); } catch {}
+        if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+        previousFocus = null;
     }
 
     function start(force = false) {
         if (active) return;
         if (!force) {
             try {
-                if (localStorage.getItem(STORAGE_KEY) === "complete") return;
+                if (["complete", "dismissed"].includes(localStorage.getItem(STORAGE_KEY))) return;
             } catch {}
         }
         currentStep = 0;
+        previousFocus = document.activeElement;
         active = true;
         root.classList.remove("hidden");
         root.setAttribute("aria-hidden", "false");
@@ -195,7 +204,7 @@ export function initGuidedTutorial() {
 
     function next() {
         if (currentStep >= steps.length - 1) {
-            finish();
+            finish("complete");
             return;
         }
         currentStep += 1;
@@ -210,8 +219,8 @@ export function initGuidedTutorial() {
 
     nextButton.addEventListener("click", next);
     backButton.addEventListener("click", previous);
-    skipButton.addEventListener("click", finish);
-    closeButton.addEventListener("click", finish);
+    skipButton.addEventListener("click", () => finish("dismissed"));
+    closeButton.addEventListener("click", () => finish("dismissed"));
 
     document.addEventListener("click", event => {
         if (event.target.closest("#openTutorialButton, #replayTutorialButton")) start(true);
@@ -231,6 +240,8 @@ export function initGuidedTutorial() {
     });
 
     window.addEventListener("resize", schedulePosition);
+    window.visualViewport?.addEventListener("resize", schedulePosition);
+    window.visualViewport?.addEventListener("scroll", schedulePosition);
     document.addEventListener("scroll", schedulePosition, true);
 
     return {
